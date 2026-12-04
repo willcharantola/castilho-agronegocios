@@ -59,14 +59,6 @@ export function mensagemInscricaoEstadual(tipo: TipoIE): string {
   );
 }
 
-/** Exemplos mostrados sob o campo. */
-export function ajudaInscricaoEstadual(tipo: TipoIE): string {
-  return (
-    "MS/GO: 28.123.456-8 · MT: 0013000001-9 · SP: 110.042.490.114" +
-    (tipo === "fazenda" ? " · produtor rural SP: P-00000000.0/000" : "")
-  );
-}
-
 /** Só os dígitos (e o P), para a busca comparar com ou sem pontuação. */
 export function semPontuacaoIE(valor: string | null | undefined): string {
   return (valor ?? "").toUpperCase().replace(/[^0-9P]/g, "");

@@ -113,19 +113,7 @@
   color: var(--color-danger);
 }
 
-/* Texto de ajuda sob um campo (ex.: exemplos de formato). */
-.field-hint {
-  font-size: var(--font-size-xs);
-  color: var(--color-ink-muted);
-}
-
-/* Inscrição estadual: campo + botão "Produtor rural SP (P)" (fazenda) + copiar (fichas). */
-.ie-campo {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
+/* Inscrição estadual: campo + copiar (fichas). */
 .ie-linha {
   display: flex;
   align-items: stretch;
@@ -135,37 +123,6 @@
 .ie-linha > input {
   flex: 1;
   min-width: 0;
-}
-
-.ie-chip {
-  flex-shrink: 0;
-  min-height: 44px;
-  max-width: 8.5rem;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid color-mix(in oklch, var(--color-dark) 15%, transparent);
-  border-radius: var(--radius-box);
-  background: #fff;
-  color: var(--color-dark);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  line-height: 1.2;
-  cursor: pointer;
-}
-
-.ie-chip[aria-pressed="true"] {
-  border-color: var(--color-dark);
-  background: var(--color-dark);
-  color: var(--color-white);
-}
-
-.ie-chip:focus-visible {
-  outline: 2px solid var(--color-olive);
-  outline-offset: 2px;
-}
-
-.ie-chip:disabled {
-  cursor: default;
-  opacity: 0.6;
 }
 
 /* iPhone: o input de data nativo ignora width/min-width e estoura a coluna. */

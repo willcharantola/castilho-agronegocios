@@ -6,7 +6,6 @@ import { z } from "zod";
 import { BotaoCopiar } from "@/components/form/botao-copiar";
 import { TintedInput } from "@/components/form/tinted-input";
 import {
-  ajudaInscricaoEstadual,
   formatarInscricaoEstadual,
   mensagemInscricaoEstadual,
   TAMANHO_MAXIMO_IE,
@@ -44,9 +43,8 @@ function posicaoAposSignificativos(formatado: string, n: number): number {
 
 /**
  * Inscrição estadual com a máscara de MS/GO, MT ou SP aplicada enquanto digita (o estado sai
- * da quantidade de dígitos). Na fazenda aceita também o produtor rural de SP (P + 12 dígitos),
- * com o botão "Produtor rural SP (P)" para quem está no teclado numérico do celular. O valor
- * guardado no formulário já sai mascarado.
+ * da quantidade de dígitos). Na fazenda aceita também o produtor rural de SP, digitado com o P
+ * na frente (P + 12 dígitos). O valor guardado no formulário já sai mascarado.
  *
  * Use dentro de um IconField com `htmlFor` igual ao `id` (o erro do IconField tem o id
  * `${id}-erro`, ligado ao campo por aria-describedby).
@@ -66,7 +64,6 @@ export function InscricaoEstadualInput<T extends FieldValues>({
   copiavel?: boolean;
 }) {
   const inputRef = React.useRef<HTMLInputElement | null>(null);
-  const idAjuda = `${id}-ajuda`;
 
   return (
     <Controller
@@ -87,53 +84,30 @@ export function InscricaoEstadualInput<T extends FieldValues>({
           requestAnimationFrame(() => inputRef.current?.setSelectionRange(pos, pos));
         }
 
-        function alternarProdutorRural() {
-          const digitos = valor.replace(/\D/g, "");
-          field.onChange(formatarInscricaoEstadual(rural ? digitos : `P${digitos}`, tipo));
-          inputRef.current?.focus();
-        }
-
         return (
-          <div className="ie-campo">
-            <div className="ie-linha">
-              <TintedInput
-                tint="pink"
-                id={id}
-                name={field.name}
-                ref={(el) => {
-                  inputRef.current = el;
-                  field.ref(el);
-                }}
-                value={valor}
-                onChange={(e) => aplicar(e.target.value, e.target.selectionStart)}
-                onBlur={field.onBlur}
-                placeholder={rural ? "P-00000000.0/000" : "00.000.000-0"}
-                maxLength={TAMANHO_MAXIMO_IE}
-                autoComplete="off"
-                // Fazenda: o P vem do botão ao lado, então o teclado numérico basta; num teclado
-                // físico o P também pode ser digitado.
-                inputMode="numeric"
-                autoCapitalize={tipo === "fazenda" ? "characters" : "off"}
-                spellCheck={false}
-                aria-invalid={fieldState.error ? true : undefined}
-                aria-describedby={fieldState.error ? `${idAjuda} ${id}-erro` : idAjuda}
-              />
-              {tipo === "fazenda" ? (
-                <button
-                  type="button"
-                  className="ie-chip"
-                  aria-pressed={rural}
-                  onClick={alternarProdutorRural}
-                  title="Inscrição de produtor rural de SP (começa com P)"
-                >
-                  Produtor rural SP (P)
-                </button>
-              ) : null}
-              {copiavel ? <BotaoCopiar alvo={id} rotulo="inscrição estadual" /> : null}
-            </div>
-            <p id={idAjuda} className="field-hint">
-              {ajudaInscricaoEstadual(tipo)}
-            </p>
+          <div className="ie-linha">
+            <TintedInput
+              tint="pink"
+              id={id}
+              name={field.name}
+              ref={(el) => {
+                inputRef.current = el;
+                field.ref(el);
+              }}
+              value={valor}
+              onChange={(e) => aplicar(e.target.value, e.target.selectionStart)}
+              onBlur={field.onBlur}
+              placeholder={rural ? "P-00000000.0/000" : "00.000.000-0"}
+              maxLength={TAMANHO_MAXIMO_IE}
+              autoComplete="off"
+              // Fazenda: teclado de texto, para o P do produtor rural de SP; frigorífico: numérico.
+              inputMode={tipo === "fazenda" ? "text" : "numeric"}
+              autoCapitalize={tipo === "fazenda" ? "characters" : "off"}
+              spellCheck={false}
+              aria-invalid={fieldState.error ? true : undefined}
+              aria-describedby={fieldState.error ? `${id}-erro` : undefined}
+            />
+            {copiavel ? <BotaoCopiar alvo={id} rotulo="inscrição estadual" /> : null}
           </div>
         );
       }}
