@@ -68,7 +68,7 @@ export type Comprador = {
   comprador_id: number;
   nome_empresa: string;
   cnpj: string;
-  /** Obrigatória, no formato da fazenda (00.000.000-0). */
+  /** Obrigatória, com a máscara de MS/GO, MT ou SP (ver lib/inscricao-estadual.ts). */
   inscricao_estadual: string;
   municipio: string;
 };

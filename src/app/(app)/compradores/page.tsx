@@ -13,6 +13,7 @@ import { PendenteBadge } from "@/components/offline/pendente-badge";
 import { useVersaoSincronizacao } from "@/lib/offline/fila";
 import { mesclarPendentes, useCompradoresPendentes } from "@/lib/offline/pendentes";
 import styles from "./page.module.css";
+import { semPontuacaoIE } from "@/lib/inscricao-estadual";
 
 export default function CompradoresPage() {
   const [compradoresServidor, setCompradores] = React.useState<Comprador[] | null>(null);
@@ -48,12 +49,15 @@ export default function CompradoresPage() {
   }, [reloadKey, versaoSincronizacao]);
 
   const buscaLower = busca.trim().toLowerCase();
+  // Inscrição estadual: com ou sem pontuação ("110042" acha "110.042.490.114").
+  const buscaIE = /\d/.test(busca) ? semPontuacaoIE(busca) : "";
   const filtrados = compradores?.filter(
     (c) =>
       buscaLower === "" ||
       c.nome_empresa.toLowerCase().includes(buscaLower) ||
       c.municipio.toLowerCase().includes(buscaLower) ||
-      (c.inscricao_estadual ?? "").toLowerCase().includes(buscaLower),
+      (c.inscricao_estadual ?? "").toLowerCase().includes(buscaLower) ||
+      (buscaIE !== "" && semPontuacaoIE(c.inscricao_estadual).includes(buscaIE)),
   );
 
   return (

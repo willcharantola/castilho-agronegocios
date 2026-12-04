@@ -23,7 +23,11 @@ export function IconField({
         {label}
       </label>
       {children}
-      {error ? <p className="field-error">{error}</p> : null}
+      {error ? (
+        <p id={`${htmlFor}-erro`} className="field-error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

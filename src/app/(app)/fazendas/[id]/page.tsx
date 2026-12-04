@@ -10,7 +10,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { BackLink } from "@/components/back-link";
 import { BotaoExcluir } from "@/components/botao-excluir";
-import { DocumentosFazendaFields, documentosFazendaSchema } from "@/components/cnpj-fazenda-field";
+import { DocumentosFazendaFields, criarDocumentosFazendaSchema } from "@/components/cnpj-fazenda-field";
 import { LocalizacaoFields, localizacaoSchema } from "@/components/localizacao-fields";
 import { AvatarUpload } from "@/components/form/avatar-upload";
 import { IconField } from "@/components/form/icon-field";
@@ -25,16 +25,18 @@ import { cn } from "@/lib/utils";
 import styles from "./page.module.css";
 import { useIsAdmin } from "@/lib/permissoes";
 
-const schema = z.object({
-  nome_fazenda: z.string().min(2, "Informe o nome da fazenda.").max(50),
-  municipio: z.string().min(2, "Informe o município.").max(20),
-  ...documentosFazendaSchema,
-  // URL pública no S3, preenchida pelo AvatarUpload (opcional; null = sem imagem).
-  marca_url: z.string().nullable().optional(),
-  marca_escrita: z.string().max(10, "Máximo de 10 caracteres.").optional(),
-  ...localizacaoSchema,
-});
-type FormValues = z.infer<typeof schema>;
+/** `ieOriginal`: a IE gravada; antiga e fora do padrão (ex.: em branco), sem mudar, não bloqueia. */
+const criarSchema = (ieOriginal: () => string | null) =>
+  z.object({
+    nome_fazenda: z.string().min(2, "Informe o nome da fazenda.").max(50),
+    municipio: z.string().min(2, "Informe o município.").max(20),
+    ...criarDocumentosFazendaSchema(ieOriginal),
+    // URL pública no S3, preenchida pelo AvatarUpload (opcional; null = sem imagem).
+    marca_url: z.string().nullable().optional(),
+    marca_escrita: z.string().max(10, "Máximo de 10 caracteres.").optional(),
+    ...localizacaoSchema,
+  });
+type FormValues = z.infer<ReturnType<typeof criarSchema>>;
 
 export default function EditarFazendaPage() {
   const params = useParams<{ id: string }>();
@@ -45,6 +47,9 @@ export default function EditarFazendaPage() {
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [loaded, setLoaded] = React.useState(false);
   const [nome, setNome] = React.useState("");
+  // IE gravada: se for antiga e fora do padrão (ex.: em branco) e não mudar, não bloqueia salvar.
+  const [ieOriginal, setIeOriginal] = React.useState<string | null>(null);
+  const schema = React.useMemo(() => criarSchema(() => ieOriginal), [ieOriginal]);
   const [pecuaristas, setPecuaristas] = React.useState<Pecuarista[]>([]);
   const [enviandoMarca, setEnviandoMarca] = React.useState(false);
   // marca_url como veio da API: só é reenviada se mudar (trocada ou removida).
@@ -79,13 +84,14 @@ export default function EditarFazendaPage() {
     reset,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<FormValues>({ resolver: zodResolver(schema) });
+  } = useForm<FormValues>({ resolver: zodResolver(schema), mode: "onTouched" });
 
   React.useEffect(() => {
     let cancelled = false;
     fetchFazenda(params.id)
       .then((fazenda) => {
         if (cancelled) return;
+        setIeOriginal(fazenda.inscricao_estadual);
         reset({
           nome_fazenda: fazenda.nome_fazenda,
           municipio: fazenda.municipio,

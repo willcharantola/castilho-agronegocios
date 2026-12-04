@@ -6,25 +6,27 @@ import { z } from "zod";
 import { ComCopiar } from "@/components/form/botao-copiar";
 import { IconField } from "@/components/form/icon-field";
 import { MaskedTextField } from "@/components/form/masked-text-field";
-import { cnpjValido, INSCRICAO_ESTADUAL, mascaraCnpj, mascaraInscricaoEstadual } from "@/lib/documentos";
+import { InscricaoEstadualInput, inscricaoEstadualSchema } from "@/components/form/inscricao-estadual-input";
+import { cnpjValido, mascaraCnpj } from "@/lib/documentos";
 
-/** Campos de documento da fazenda: inscrição estadual (MS) obrigatória e CNPJ opcional. */
-export const documentosFazendaSchema = {
-  inscricao_estadual: z
-    .string({ error: "Informe a inscrição estadual." })
-    .trim()
-    .min(1, "Informe a inscrição estadual.")
-    .regex(INSCRICAO_ESTADUAL, "Inscrição estadual inválida. Use o formato 00.000.000-0."),
+/**
+ * Campos de documento da fazenda: inscrição estadual obrigatória (MS/GO, MT, SP ou produtor
+ * rural SP) e CNPJ opcional. `ieOriginal` (edição): a inscrição gravada; se estiver fora do
+ * padrão (dados antigos) e não for alterada, não bloqueia salvar os outros campos.
+ */
+export const criarDocumentosFazendaSchema = (ieOriginal?: () => string | null | undefined) => ({
+  inscricao_estadual: inscricaoEstadualSchema("fazenda", ieOriginal),
   cnpj: z
     .string()
     .trim()
     .refine((v) => v === "" || cnpjValido(v), "CNPJ inválido. Confira os números.")
     .optional(),
-};
+});
+export const documentosFazendaSchema = criarDocumentosFazendaSchema();
 
 type ComDocumentos = { inscricao_estadual: string; cnpj?: string };
 
-/** Inscrição estadual (00.000.000-0) e CNPJ opcional, com máscara, no cadastro e na edição da fazenda. */
+/** Inscrição estadual e CNPJ opcional, com máscara, no cadastro e na edição da fazenda. */
 export function DocumentosFazendaFields<T extends ComDocumentos>({
   control,
   errors,
@@ -49,20 +51,24 @@ export function DocumentosFazendaFields<T extends ComDocumentos>({
         htmlFor="inscricao_estadual"
         error={erros.inscricao_estadual?.message}
       >
-        <ComCopiar alvo={copiavel ? "inscricao_estadual" : undefined} rotulo="inscrição estadual">
-          <MaskedTextField
-            control={ctrl}
-            name="inscricao_estadual"
-            mascara={mascaraInscricaoEstadual}
-            id="inscricao_estadual"
-            placeholder="00.000.000-0"
-          />
-        </ComCopiar>
+        <InscricaoEstadualInput
+          control={ctrl}
+          name="inscricao_estadual"
+          tipo="fazenda"
+          id="inscricao_estadual"
+          copiavel={copiavel}
+        />
       </IconField>
 
       <IconField icon={Building2} label="CNPJ (opcional)" htmlFor="cnpj" error={erros.cnpj?.message}>
         <ComCopiar alvo={copiavel ? "cnpj" : undefined} rotulo="CNPJ">
-          <MaskedTextField control={ctrl} name="cnpj" mascara={mascaraCnpj} id="cnpj" placeholder="00.000.000/0000-00" />
+          <MaskedTextField
+            control={ctrl}
+            name="cnpj"
+            mascara={mascaraCnpj}
+            id="cnpj"
+            placeholder="00.000.000/0000-00"
+          />
         </ComCopiar>
       </IconField>
     </>

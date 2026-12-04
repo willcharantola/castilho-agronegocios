@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Bell } from "lucide-react";
+import { Bell, CloudOff, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import type { EntidadeOffline } from "@/lib/offline/db";
 import { usePendentes, type RegistroSalvo } from "@/lib/offline/fila";
-import { contarDependentes, descartar, tentarNovamente } from "@/lib/offline/sync";
+import { contarDependentes, descartar, sincronizar, tentarNovamente } from "@/lib/offline/sync";
 import { useOnlineStatus } from "@/lib/offline/use-online-status";
 import { formatFazenda } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -52,9 +52,12 @@ async function confirmarDescarte(r: RegistroSalvo) {
 }
 
 /**
- * Sino de notificações (ao lado do logo na home): os cadastros que a API recusou ou que
- * ficaram incompletos ("revisao") só aparecem quando o usuário abre o sino, com o motivo,
- * "Tentar de novo" e "Descartar". O número no sino é a quantidade desses cadastros.
+ * Sino de notificações (ao lado do logo na home), o único lugar com avisos da fila offline:
+ * - cadastros salvos no aparelho aguardando envio, com "Sincronizar agora" (a sincronização
+ *   também roda sozinha: ver SyncStatus);
+ * - cadastros que a API recusou ou que ficaram incompletos ("revisao"), com o motivo,
+ *   "Tentar de novo" e "Descartar".
+ * O número no sino soma os dois.
  */
 export function Notificacoes({ className }: { className?: string }) {
   const online = useOnlineStatus();
@@ -63,7 +66,19 @@ export function Notificacoes({ className }: { className?: string }) {
 
   // "revisao": item antigo que ficou incompleto após a mudança do modelo de dados.
   const comErro = registros.filter((r) => r.status === "erro" || r.status === "revisao");
-  const rotulo = comErro.length > 0 ? `Notificações (${comErro.length})` : "Notificações";
+  const aguardando = registros.length - comErro.length;
+  const total = registros.length;
+  const rotulo = total > 0 ? `Notificações (${total})` : "Notificações";
+  const [sincronizando, setSincronizando] = React.useState(false);
+
+  async function sincronizarAgora() {
+    setSincronizando(true);
+    try {
+      await sincronizar();
+    } finally {
+      setSincronizando(false);
+    }
+  }
 
   return (
     <>
@@ -75,17 +90,35 @@ export function Notificacoes({ className }: { className?: string }) {
         onClick={() => setAberto(true)}
       >
         <Bell size={22} aria-hidden />
-        {comErro.length > 0 ? (
+        {total > 0 ? (
           <span className={styles.contador} aria-hidden>
-            {comErro.length > 9 ? "9+" : comErro.length}
+            {total > 9 ? "9+" : total}
           </span>
         ) : null}
       </button>
 
       <Dialog open={aberto} onOpenChange={setAberto} title="Notificações">
-        {comErro.length === 0 ? (
-          <p className={styles.vazio}>Nenhuma notificação.</p>
-        ) : (
+        {total === 0 ? <p className={styles.vazio}>Nenhuma notificação.</p> : null}
+        {aguardando > 0 ? (
+          <div className={styles.aguardando} role="status">
+            <p className={styles.aguardandoTexto}>
+              <CloudOff size={16} aria-hidden />
+              {aguardando} cadastro(s) salvo(s) no aparelho aguardando sincronização.
+            </p>
+            <Button
+              type="button"
+              variant="brand"
+              className={styles.botao}
+              onClick={sincronizarAgora}
+              disabled={!online || sincronizando}
+              title={online ? undefined : "Disponível apenas com internet"}
+            >
+              <RefreshCw size={14} aria-hidden className={sincronizando ? styles.girando : undefined} />
+              {sincronizando ? "Sincronizando..." : online ? "Sincronizar agora" : "Sem internet"}
+            </Button>
+          </div>
+        ) : null}
+        {comErro.length === 0 ? null : (
           <>
             <p className={styles.resumo}>
               {comErro.length} cadastro(s) não puderam ser sincronizados. Veja o motivo e tente de novo ou descarte.

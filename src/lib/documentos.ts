@@ -1,5 +1,5 @@
-// CPF, CNPJ e inscrição estadual: máscara enquanto digita e validação (as mesmas regras da
-// API, que também confere e grava formatado).
+// CPF e CNPJ: máscara enquanto digita e validação (as mesmas regras da API, que também confere
+// e grava formatado). Inscrição estadual: ver lib/inscricao-estadual.ts.
 
 /** Só os dígitos. */
 const digitos = (valor: string) => valor.replace(/\D/g, "");
@@ -48,16 +48,4 @@ export function mascaraCnpj(valor: string): string {
     .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
     .replace(/\.(\d{3})(\d)/, ".$1/$2")
     .replace(/(\d{4})(\d)/, "$1-$2");
-}
-
-/** Inscrição estadual de MS: 9 dígitos, no formato 00.000.000-0. */
-export const INSCRICAO_ESTADUAL = /^\d{2}\.\d{3}\.\d{3}-\d$/;
-
-/** Máscara da inscrição estadual enquanto digita: "287666883" → "28.766.688-3". */
-export function mascaraInscricaoEstadual(valor: string): string {
-  return digitos(valor)
-    .slice(0, 9)
-    .replace(/^(\d{2})(\d)/, "$1.$2")
-    .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
-    .replace(/\.(\d{3})(\d)$/, ".$1-$2");
 }
