@@ -29,8 +29,18 @@ import {
   type RegistroSalvo,
 } from "./fila";
 import { ehErroDeRede, semConexao } from "./rede";
+import { formatarInscricaoEstadual, type TipoIE } from "@/lib/inscricao-estadual";
 
 type Payload = Record<string, unknown>;
+
+/**
+ * Inscrição estadual com a máscara atual antes do envio: cadastros que ficaram na fila antes da
+ * máscara multiestado podem ter só os dígitos (a API também normaliza; aqui fica explícito).
+ */
+function comIEFormatada<T extends object>(p: T, tipo: TipoIE): T {
+  const ie = (p as { inscricao_estadual?: unknown }).inscricao_estadual;
+  return typeof ie === "string" ? { ...p, inscricao_estadual: formatarInscricaoEstadual(ie, tipo) } : p;
+}
 
 /**
  * Pecuarista + fazendas num único POST (a API grava tudo numa transação). As fazendas
@@ -38,7 +48,8 @@ type Payload = Record<string, unknown>;
  * para o id real, para quem as referencia (ex.: um negócio criado offline).
  */
 async function enviarPecuarista(p: Payload, uuid: string, registroId: number) {
-  const { fazendas, ...dados } = p as DadosPecuaristaInput & { fazendas: FazendaDoPecuaristaInput[] };
+  const { fazendas: originais, ...dados } = p as DadosPecuaristaInput & { fazendas: FazendaDoPecuaristaInput[] };
+  const fazendas = originais.map((f) => comIEFormatada(f, "fazenda"));
   const pecuarista = await createPecuarista({ ...dados, fazendas, uuid_origem: uuid });
   const criadas = (pecuarista.pecuarista_fazenda ?? []).map((v) => v.fazenda as Fazenda & { uuid_origem?: string });
   await Promise.all(
@@ -60,10 +71,12 @@ async function enviarPecuarista(p: Payload, uuid: string, registroId: number) {
 /** Envia um registro já com as referências resolvidas; devolve o id real criado (se houver). */
 const ENVIAR: Record<EntidadeOffline, (payload: Payload, uuid: string, registroId: number) => Promise<number | null>> =
   {
-    fazenda: async (p, uuid) => (await createFazenda({ ...(p as CreateFazendaInput), uuid_origem: uuid })).fazenda_id,
+    fazenda: async (p, uuid) =>
+      (await createFazenda({ ...comIEFormatada(p as CreateFazendaInput, "fazenda"), uuid_origem: uuid })).fazenda_id,
     pecuarista: enviarPecuarista,
     comprador: async (p, uuid) =>
-      (await createComprador({ ...(p as CreateCompradorInput), uuid_origem: uuid })).comprador_id,
+      (await createComprador({ ...comIEFormatada(p as CreateCompradorInput, "frigorifico"), uuid_origem: uuid }))
+        .comprador_id,
     negocio: async (p, uuid) =>
       (await createNegocio({ ...(compradorParaApi(p) as CreateNegocioInput), uuid_origem: uuid })).negocio_id,
     // PATCH e conclusão regravam os mesmos valores — reenviar é inofensivo.

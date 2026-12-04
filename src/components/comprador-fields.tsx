@@ -5,19 +5,23 @@ import { ComCopiar } from "@/components/form/botao-copiar";
 import { IconField } from "@/components/form/icon-field";
 import { MaskedTextField } from "@/components/form/masked-text-field";
 import { TintedInput } from "@/components/form/tinted-input";
-import { cnpjValido, INSCRICAO_ESTADUAL, mascaraCnpj, mascaraInscricaoEstadual } from "@/lib/documentos";
+import { InscricaoEstadualInput, inscricaoEstadualSchema } from "@/components/form/inscricao-estadual-input";
+import { cnpjValido, mascaraCnpj } from "@/lib/documentos";
 
-export const compradorSchema = z.object({
-  nome_empresa: z.string().min(2, "Informe o nome da empresa.").max(50),
-  cnpj: z.string().min(1, "Informe o CNPJ.").refine(cnpjValido, "CNPJ inválido. Confira os números."),
-  // Mesmo formato da inscrição da fazenda (MS); a API valida igual.
-  inscricao_estadual: z
-    .string()
-    .trim()
-    .min(1, "Informe a inscrição estadual.")
-    .regex(INSCRICAO_ESTADUAL, "Inscrição estadual inválida. Use o formato 00.000.000-0."),
-  municipio: z.string().min(2, "Informe o município.").max(30),
-});
+/**
+ * `ieOriginal` (edição): a inscrição gravada; se estiver fora do padrão (dados antigos) e não
+ * for alterada, não bloqueia salvar os outros campos.
+ */
+export function criarCompradorSchema(ieOriginal?: () => string | null | undefined) {
+  return z.object({
+    nome_empresa: z.string().min(2, "Informe o nome da empresa.").max(50),
+    cnpj: z.string().min(1, "Informe o CNPJ.").refine(cnpjValido, "CNPJ inválido. Confira os números."),
+    // MS/GO, MT ou SP (sem o P do produtor rural, que é só de fazenda); a API valida igual.
+    inscricao_estadual: inscricaoEstadualSchema("frigorifico", ieOriginal),
+    municipio: z.string().min(2, "Informe o município.").max(30),
+  });
+}
+export const compradorSchema = criarCompradorSchema();
 export type CompradorFormValues = z.infer<typeof compradorSchema>;
 
 export function CompradorFields({
@@ -37,12 +41,24 @@ export function CompradorFields({
   return (
     <>
       <IconField icon={Building2} label="Nome da Empresa" htmlFor="nome_empresa" error={errors.nome_empresa?.message}>
-        <TintedInput id="nome_empresa" tint="pink" placeholder="Ex: Frigorífico Boi Bom" autoFocus={autoFocus} {...register("nome_empresa")} />
+        <TintedInput
+          id="nome_empresa"
+          tint="pink"
+          placeholder="Ex: Frigorífico Boi Bom"
+          autoFocus={autoFocus}
+          {...register("nome_empresa")}
+        />
       </IconField>
 
       <IconField icon={CreditCard} label="CNPJ" htmlFor="cnpj" error={errors.cnpj?.message}>
         <ComCopiar alvo={copiavel ? "cnpj" : undefined} rotulo="CNPJ">
-          <MaskedTextField control={control} name="cnpj" mascara={mascaraCnpj} id="cnpj" placeholder="00.000.000/0000-00" />
+          <MaskedTextField
+            control={control}
+            name="cnpj"
+            mascara={mascaraCnpj}
+            id="cnpj"
+            placeholder="00.000.000/0000-00"
+          />
         </ComCopiar>
       </IconField>
 
@@ -52,15 +68,13 @@ export function CompradorFields({
         htmlFor="inscricao_estadual"
         error={errors.inscricao_estadual?.message}
       >
-        <ComCopiar alvo={copiavel ? "inscricao_estadual" : undefined} rotulo="inscrição estadual">
-          <MaskedTextField
-            control={control}
-            name="inscricao_estadual"
-            mascara={mascaraInscricaoEstadual}
-            id="inscricao_estadual"
-            placeholder="00.000.000-0"
-          />
-        </ComCopiar>
+        <InscricaoEstadualInput
+          control={control}
+          name="inscricao_estadual"
+          tipo="frigorifico"
+          id="inscricao_estadual"
+          copiavel={copiavel}
+        />
       </IconField>
 
       <IconField icon={MapPin} label="Município" htmlFor="municipio" error={errors.municipio?.message}>

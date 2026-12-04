@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { BackLink } from "@/components/back-link";
 import { BotaoExcluir } from "@/components/botao-excluir";
-import { CompradorFields, compradorSchema, type CompradorFormValues } from "@/components/comprador-fields";
+import { CompradorFields, criarCompradorSchema, type CompradorFormValues } from "@/components/comprador-fields";
 import { Button } from "@/components/ui/button";
 import { deleteComprador, fetchComprador, updateComprador } from "@/lib/api/compradores";
 import { ApiError } from "@/lib/api-client";
@@ -21,19 +21,23 @@ export default function EditarCompradorPage() {
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [loaded, setLoaded] = React.useState(false);
   const [nome, setNome] = React.useState("");
+  // IE gravada: se for antiga e fora do padrão (ex.: em branco) e não mudar, não bloqueia salvar.
+  const [ieOriginal, setIeOriginal] = React.useState<string | null>(null);
+  const schema = React.useMemo(() => criarCompradorSchema(() => ieOriginal), [ieOriginal]);
   const {
     register,
     control,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<CompradorFormValues>({ resolver: zodResolver(compradorSchema) });
+  } = useForm<CompradorFormValues>({ resolver: zodResolver(schema), mode: "onTouched" });
 
   React.useEffect(() => {
     let cancelled = false;
     fetchComprador(params.id)
       .then((comprador) => {
         if (cancelled) return;
+        setIeOriginal(comprador.inscricao_estadual ?? "");
         reset({
           nome_empresa: comprador.nome_empresa,
           cnpj: comprador.cnpj,

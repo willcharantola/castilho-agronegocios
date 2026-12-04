@@ -25,14 +25,14 @@ function NovoCompradorForm() {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<CompradorFormValues>({ resolver: zodResolver(compradorSchema) });
+  } = useForm<CompradorFormValues>({ resolver: zodResolver(compradorSchema), mode: "onTouched" });
 
   async function onSubmit(values: CompradorFormValues) {
     setSubmitError(null);
     try {
       // Sem conexão, fica salvo no aparelho e já pode ser escolhido num negócio.
       await enviarOuEnfileirar("comprador", values, (payload, uuid) =>
-        createComprador({ ...(payload as CompradorFormValues), uuid_origem: uuid })
+        createComprador({ ...(payload as CompradorFormValues), uuid_origem: uuid }),
       );
       router.push(returnTo ?? "/compradores");
     } catch (err) {

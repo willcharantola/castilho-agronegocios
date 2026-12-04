@@ -48,7 +48,7 @@ export function FazendaForm({
     control,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<FormValues>({ resolver: zodResolver(fazendaSchema) });
+  } = useForm<FormValues>({ resolver: zodResolver(fazendaSchema), mode: "onTouched" });
 
   async function submit(values: FormValues) {
     setSubmitError(null);
