@@ -112,6 +112,10 @@ const ENVIAR: Record<EntidadeOffline, (payload: Payload, uuid: string, registroI
 
 type ResultadoRegistro = "enviado" | "aguardando" | "erro" | "parar";
 
+export const MENSAGEM_PECUARISTA_SEM_PERMISSAO =
+  "Sem permissão: o pecuarista ou a fazenda deste cadastro não está mais disponível para você. " +
+  "O dado continua salvo no aparelho; fale com o administrador ou descarte.";
+
 export const MENSAGEM_SEM_PERMISSAO =
   "Sem permissão: este negócio não está mais liberado para você. O dado continua salvo no " +
   "aparelho; fale com o administrador ou descarte.";
@@ -126,6 +130,14 @@ function mensagemDeRecusa(registro: RegistroSalvo, err: unknown) {
     err instanceof ApiError &&
     (err.status === 403 || err.status === 404);
   if (semPermissao) return MENSAGEM_SEM_PERMISSAO;
+  // Negócio (ou pecuarista com fazenda já cadastrada) cujo pecuarista/fazenda deixou de ser
+  // visível para o usuário: o Admin direcionou o pecuarista a outro usuário. Fica como erro
+  // (não é reenviado sozinho) até o usuário descartar ou o Admin liberar.
+  const pecuaristaOculto =
+    (registro.entidade === "negocio" || registro.entidade === "pecuarista") &&
+    err instanceof ApiError &&
+    (err.status === 403 || err.status === 404);
+  if (pecuaristaOculto) return MENSAGEM_PECUARISTA_SEM_PERMISSAO;
   return err instanceof Error ? err.message : "Erro desconhecido";
 }
 

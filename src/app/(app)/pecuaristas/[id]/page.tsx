@@ -53,6 +53,8 @@ export default function EditarPecuaristaPage() {
           agencia: pecuarista.agencia ?? "",
           conta: pecuarista.conta ?? "",
           chave_pix: pecuarista.chave_pix ?? "",
+          // Só vem para o Admin; null = "Todos".
+          ...(pecuarista.responsavel_id !== undefined ? { responsavel_id: pecuarista.responsavel_id } : {}),
         });
         setFazendas((pecuarista.pecuarista_fazenda ?? []).map((v) => v.fazenda));
         setNome(pecuarista.nome_pecuarista);
@@ -115,7 +117,7 @@ export default function EditarPecuaristaPage() {
             <fieldset className="form-fields ficha-campos" disabled={!admin}>
               <p className="section-title">Dados do pecuarista</p>
               {submitError ? <p className="form-error">{submitError}</p> : null}
-              <PecuaristaFields register={register} control={control} errors={errors} copiavel />
+              <PecuaristaFields register={register} control={control} errors={errors} copiavel comResponsavel={admin} />
             </fieldset>
 
             <section className={styles.fazendas}>

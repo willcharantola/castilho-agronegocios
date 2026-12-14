@@ -101,3 +101,63 @@ export function CampoVisualizacao({
     </Field>
   );
 }
+
+const TODOS = "todos";
+
+const CONFIRMAR_RESTRICAO =
+  "Os demais usuários Normal deixarão de ver este pecuarista. Negócios já criados continuam " +
+  "conforme o acesso de cada negócio.";
+
+/** "Todos" ou o nome do usuário responsável pelo pecuarista (resposta do Admin). */
+export function nomeResponsavelPecuarista(p: { responsavel?: { nome: string; sobrenome: string } | null }) {
+  return p.responsavel ? nomeDoUsuario(p.responsavel) : "Todos";
+}
+
+/**
+ * Seletor "Usuário responsável" do pecuarista (só Admin): o mesmo do negócio, com "Todos"
+ * como primeira opção (`null`). Ao passar de "Todos" para um usuário, pede confirmação.
+ */
+export function CampoResponsavelPecuarista({
+  id,
+  value,
+  onChange,
+  error,
+}: {
+  id: string;
+  value: number | null | undefined;
+  onChange: (usuarioId: number | null) => void;
+  error?: string;
+}) {
+  const { responsaveis, erro } = useResponsaveis();
+  const opcoes: OpcaoBotao<string>[] = [
+    { value: TODOS, label: "Todos", detalhe: "Todos os usuários" },
+    ...(responsaveis ?? []).map((u) => ({
+      value: String(u.usuario_id),
+      label: nomeDoUsuario(u),
+      detalhe: u.nivel_acesso === "Admin" ? "Administrador" : "Normal",
+    })),
+  ];
+
+  function escolher(v: string) {
+    const novo = v === TODOS ? null : Number(v);
+    if (novo === (value ?? null)) return;
+    if ((value ?? null) === null && novo !== null && !window.confirm(CONFIRMAR_RESTRICAO)) return;
+    onChange(novo);
+  }
+
+  return (
+    <Field label="Usuário responsável" htmlFor={id} error={error ?? erro ?? undefined}>
+      {responsaveis === null && !erro ? <p className="form-hint">Carregando usuários...</p> : null}
+      {responsaveis ? (
+        <OpcoesBotoes
+          id={id}
+          ariaLabel="Usuário responsável"
+          opcoes={opcoes}
+          value={value != null ? String(value) : TODOS}
+          onChange={escolher}
+          grade
+        />
+      ) : null}
+    </Field>
+  );
+}

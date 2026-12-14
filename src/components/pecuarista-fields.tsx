@@ -8,6 +8,7 @@ import { Field } from "@/components/form/field";
 import { IconField } from "@/components/form/icon-field";
 import { MaskedTextField } from "@/components/form/masked-text-field";
 import { TintedInput } from "@/components/form/tinted-input";
+import { CampoResponsavelPecuarista } from "@/components/responsavel-fields";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cnpjValido, cpfValido, mascaraCnpj, mascaraCpf } from "@/lib/documentos";
 import { FISICO_JURIDICO_LABELS } from "@/lib/labels";
@@ -30,6 +31,8 @@ export const pecuaristaSchema = z
     agencia: z.string().trim().max(10, "Máximo de 10 caracteres."),
     conta: z.string().trim().max(20, "Máximo de 20 caracteres."),
     chave_pix: z.string().trim().max(50, "Máximo de 50 caracteres."),
+    // Só o Admin escolhe (null = "Todos"); o Normal não vê nem envia o campo.
+    responsavel_id: z.number().int().nullable().optional(),
   })
   // Mesma regra da API: conta pela metade não é aceita.
   .superRefine((v, ctx) => {
@@ -75,6 +78,7 @@ export function PecuaristaFields({
   errors,
   autoFocus,
   copiavel,
+  comResponsavel,
 }: {
   register: UseFormRegister<PecuaristaFormValues>;
   control: Control<PecuaristaFormValues>;
@@ -82,6 +86,8 @@ export function PecuaristaFields({
   autoFocus?: boolean;
   /** Botão de copiar ao lado do CPF/CNPJ e da chave Pix (detalhe do pecuarista). */
   copiavel?: boolean;
+  /** "Usuário responsável" (com "Todos"): só para o Admin — para o Normal nem é renderizado. */
+  comResponsavel?: boolean;
 }) {
   const pessoa = useWatch({ control, name: "fisico_juridico" });
   const juridica = pessoa === "juridico";
@@ -154,6 +160,21 @@ export function PecuaristaFields({
           <TintedInput id="chave_pix" tint="pink" {...register("chave_pix")} />
         </ComCopiar>
       </Field>
+
+      {comResponsavel ? (
+        <Controller
+          control={control}
+          name="responsavel_id"
+          render={({ field, fieldState }) => (
+            <CampoResponsavelPecuarista
+              id="responsavel_id"
+              value={field.value}
+              onChange={field.onChange}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
+      ) : null}
     </>
   );
 }
