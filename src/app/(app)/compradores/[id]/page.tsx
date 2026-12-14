@@ -29,7 +29,7 @@ export default function EditarCompradorPage() {
     control,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<CompradorFormValues>({ resolver: zodResolver(schema), mode: "onTouched" });
 
   React.useEffect(() => {
@@ -69,7 +69,8 @@ export default function EditarCompradorPage() {
   return (
     <div className="page-container page-narrow pt-safe">
       <div className="page-header-acoes">
-        <BackLink href="/compradores" />
+        {/* Admin com alterações não salvas: avisa antes de sair. */}
+        <BackLink href="/compradores" alteracoesNaoSalvas={admin && isDirty && !isSubmitting} botaoSalvar="Salvar" />
         {loaded && admin ? (
           <BotaoExcluir
             descricao={`o comprador "${nome}"`}
