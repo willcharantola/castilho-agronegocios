@@ -14,7 +14,44 @@ import { ApiError } from "@/lib/api-client";
 import { PendenteBadge } from "@/components/offline/pendente-badge";
 import { useVersaoSincronizacao } from "@/lib/offline/fila";
 import { mesclarPendentes, usePecuaristasPendentes } from "@/lib/offline/pendentes";
+import { nomeDoUsuario, nomeResponsavelPecuarista, useResponsaveis } from "@/components/responsavel-fields";
+import { useIsAdmin } from "@/lib/permissoes";
 import styles from "./page.module.css";
+
+/** Filtro por responsável: "" = todos os pecuaristas; "todos" = os marcados como "Todos". */
+type FiltroResponsavel = "" | "todos" | `${number}`;
+
+/** Só para o Admin (GET /usuarios/responsaveis é só dele): montado apenas quando é Admin. */
+function SeletorFiltroResponsavel({
+  value,
+  onChange,
+}: {
+  value: FiltroResponsavel;
+  onChange: (v: FiltroResponsavel) => void;
+}) {
+  const { responsaveis } = useResponsaveis();
+  return (
+    <div className={styles.filtro}>
+      <label htmlFor="filtro-responsavel" className={styles.filtroLabel}>
+        Responsável
+      </label>
+      <select
+        id="filtro-responsavel"
+        className={cn(styles.filtroSelect, "glass-panel")}
+        value={value}
+        onChange={(e) => onChange(e.target.value as FiltroResponsavel)}
+      >
+        <option value="">Qualquer responsável</option>
+        <option value="todos">Todos (visível a todos)</option>
+        {(responsaveis ?? []).map((u) => (
+          <option key={u.usuario_id} value={u.usuario_id}>
+            {nomeDoUsuario(u)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 function nomesDasFazendas(pecuarista: Pecuarista) {
   return (pecuarista.pecuarista_fazenda ?? []).map((a) => formatFazenda(a.fazenda.nome_fazenda)).join(", ");
@@ -32,6 +69,8 @@ export default function PecuaristasPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [reloadKey, setReloadKey] = React.useState(0);
   const [busca, setBusca] = React.useState("");
+  const admin = useIsAdmin();
+  const [filtroResponsavel, setFiltroResponsavel] = React.useState<FiltroResponsavel>("");
 
   React.useEffect(() => {
     let cancelled = false;
@@ -56,6 +95,12 @@ export default function PecuaristasPage() {
 
   const buscaLower = busca.trim().toLowerCase();
   const filtrados = pecuaristas?.filter((v) => {
+    if (admin && filtroResponsavel !== "") {
+      const responsavel = v.responsavel_id ?? null;
+      if (filtroResponsavel === "todos" ? responsavel !== null : responsavel !== Number(filtroResponsavel)) {
+        return false;
+      }
+    }
     if (buscaLower === "") return true;
     return (
       v.nome_pecuarista.toLowerCase().includes(buscaLower) || nomesDasFazendas(v).toLowerCase().includes(buscaLower)
@@ -76,6 +121,8 @@ export default function PecuaristasPage() {
         />
       </div>
 
+      {admin ? <SeletorFiltroResponsavel value={filtroResponsavel} onChange={setFiltroResponsavel} /> : null}
+
       {pecuaristas === null && !error ? <div className="state-box glass-panel">Carregando pecuaristas...</div> : null}
 
       {error && !pecuaristas ? (
@@ -93,7 +140,9 @@ export default function PecuaristasPage() {
         <div className="state-box glass-panel">
           {pecuaristas && pecuaristas.length > 0
             ? "Nenhum pecuarista encontrado para essa busca."
-            : "Nenhum pecuarista cadastrado ainda."}
+            : admin
+              ? "Nenhum pecuarista cadastrado ainda."
+              : "Nenhum pecuarista disponível para você. Fale com o administrador."}
         </div>
       ) : null}
 
@@ -120,6 +169,10 @@ export default function PecuaristasPage() {
                     <p className="card-meta-on-dark"></p>CPF/CNPJ: {pecuarista.cpf_cnpj}{" "}
                   </p>
                   <p className="card-meta-on-dark"> Fazendas: {nomesDasFazendas(pecuarista) || "—"} </p>
+                  {/* Só o Admin recebe o responsável da API. */}
+                  {admin && !pecuarista.pendente ? (
+                    <p className={styles.responsavel}>Responsável: {nomeResponsavelPecuarista(pecuarista)}</p>
+                  ) : null}
                   {pecuarista.pendente ? <PendenteBadge pendente={pecuarista.pendente} /> : null}
                 </div>
               </div>

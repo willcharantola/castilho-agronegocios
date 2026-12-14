@@ -9,6 +9,7 @@ import { ProgressSteps } from "@/components/progress-steps";
 import { PecuaristaFields, pecuaristaSchema, type PecuaristaFormValues } from "@/components/pecuarista-fields";
 import { Button } from "@/components/ui/button";
 import { usePecuaristaFlow } from "@/lib/flows/pecuarista-flow";
+import { useIsAdmin } from "@/lib/permissoes";
 import styles from "./page.module.css";
 
 /** Etapa 1 de 2: dados do pecuarista. Nada é salvo até concluir a etapa 2. */
@@ -16,6 +17,7 @@ export default function NovoPecuaristaDadosPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data, update } = usePecuaristaFlow();
+  const admin = useIsAdmin();
   const {
     register,
     handleSubmit,
@@ -23,7 +25,8 @@ export default function NovoPecuaristaDadosPage() {
     formState: { errors },
   } = useForm<PecuaristaFormValues>({
     resolver: zodResolver(pecuaristaSchema),
-    defaultValues: data.dados ?? undefined,
+    // Admin: responsável começa em "Todos" (null). Normal: o campo não existe (a API grava ele mesmo).
+    defaultValues: data.dados ?? (admin ? { responsavel_id: null } : undefined),
   });
 
   // ?returnTo= (ex.: vindo do cadastro de negócio) só é lido ao entrar no fluxo.
@@ -46,7 +49,7 @@ export default function NovoPecuaristaDadosPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="form-stack">
         <div className="form-fields">
-          <PecuaristaFields register={register} control={control} errors={errors} autoFocus />
+          <PecuaristaFields register={register} control={control} errors={errors} autoFocus comResponsavel={admin} />
         </div>
 
         <Button type="submit" variant="brand" size="xl" className="w-full">

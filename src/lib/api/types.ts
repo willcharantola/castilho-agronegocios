@@ -59,6 +59,12 @@ export type Pecuarista = {
   agencia: string | null;
   conta: string | null;
   chave_pix: string | null;
+  /**
+   * Usuário a quem o pecuarista está direcionado; null = "Todos". Só vem para o Admin (o
+   * Normal recebe só os pecuaristas que enxerga: "Todos" e os seus).
+   */
+  responsavel_id?: number | null;
+  responsavel?: { usuario_id: number; nome: string; sobrenome: string } | null;
   /** Vínculos N:N com fazendas (tabela vendedor_fazenda). */
   pecuarista_fazenda?: { fazenda_id: number; pecuarista_id: number; fazenda: Fazenda }[];
 };
@@ -333,6 +339,8 @@ export type DadosPecuaristaInput = {
   agencia: string;
   conta: string;
   chave_pix: string;
+  /** Só o Admin envia: usuário responsável, ou null = "Todos". */
+  responsavel_id?: number | null;
 };
 
 /**

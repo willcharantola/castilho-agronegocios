@@ -25,3 +25,37 @@
   font-size: var(--font-size-xs);
   color: #fff;
 }
+
+/* Filtro por responsável (só Admin). */
+.filtro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.filtroLabel {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: color-mix(in oklch, var(--color-ink) 65%, transparent);
+}
+
+.filtroSelect {
+  height: 2.5rem;
+  border: none;
+  border-radius: var(--radius-box);
+  padding: 0 0.5rem;
+  font-size: 0.8rem;
+  color: var(--color-ink);
+}
+
+/* Selo "Responsável: Fulano" / "Todos" no card (só Admin). */
+.responsavel {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  background: var(--color-on-dark-surface);
+  color: var(--color-white);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
