@@ -37,7 +37,7 @@ export default function EditarPecuaristaPage() {
     handleSubmit,
     control,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<PecuaristaFormValues>({ resolver: zodResolver(pecuaristaSchema) });
 
   React.useEffect(() => {
@@ -97,7 +97,12 @@ export default function EditarPecuaristaPage() {
   return (
     <div className="page-container page-narrow pt-safe">
       <div className="page-header-acoes">
-        <BackLink href="/pecuaristas" />
+        {/* Admin com alterações não salvas: avisa antes de sair. */}
+        <BackLink
+          href="/pecuaristas"
+          alteracoesNaoSalvas={admin && isDirty && !isSubmitting}
+          botaoSalvar="Salvar Dados"
+        />
         {loaded && admin ? (
           <BotaoExcluir
             descricao={`o pecuarista "${nome}"`}

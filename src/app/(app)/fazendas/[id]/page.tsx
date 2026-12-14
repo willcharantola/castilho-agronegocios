@@ -83,7 +83,7 @@ export default function EditarFazendaPage() {
     control,
     reset,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<FormValues>({ resolver: zodResolver(schema), mode: "onTouched" });
 
   React.useEffect(() => {
@@ -141,7 +141,8 @@ export default function EditarFazendaPage() {
   return (
     <div className="page-container page-narrow pt-safe">
       <div className="page-header-acoes">
-        <BackLink href="/fazendas" />
+        {/* Admin com alterações não salvas: avisa antes de sair. */}
+        <BackLink href="/fazendas" alteracoesNaoSalvas={admin && isDirty && !isSubmitting} botaoSalvar="Salvar" />
         {loaded && admin ? (
           <BotaoExcluir
             descricao={`a ${formatFazenda(nome)}`}

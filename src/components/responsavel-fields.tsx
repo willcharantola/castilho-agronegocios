@@ -104,10 +104,6 @@ export function CampoVisualizacao({
 
 const TODOS = "todos";
 
-const CONFIRMAR_RESTRICAO =
-  "Os demais usuários Normal deixarão de ver este pecuarista. Negócios já criados continuam " +
-  "conforme o acesso de cada negócio.";
-
 /** "Todos" ou o nome do usuário responsável pelo pecuarista (resposta do Admin). */
 export function nomeResponsavelPecuarista(p: { responsavel?: { nome: string; sobrenome: string } | null }) {
   return p.responsavel ? nomeDoUsuario(p.responsavel) : "Todos";
@@ -115,7 +111,7 @@ export function nomeResponsavelPecuarista(p: { responsavel?: { nome: string; sob
 
 /**
  * Seletor "Usuário responsável" do pecuarista (só Admin): o mesmo do negócio, com "Todos"
- * como primeira opção (`null`). Ao passar de "Todos" para um usuário, pede confirmação.
+ * como primeira opção (`null`).
  */
 export function CampoResponsavelPecuarista({
   id,
@@ -140,9 +136,7 @@ export function CampoResponsavelPecuarista({
 
   function escolher(v: string) {
     const novo = v === TODOS ? null : Number(v);
-    if (novo === (value ?? null)) return;
-    if ((value ?? null) === null && novo !== null && !window.confirm(CONFIRMAR_RESTRICAO)) return;
-    onChange(novo);
+    if (novo !== (value ?? null)) onChange(novo);
   }
 
   return (
