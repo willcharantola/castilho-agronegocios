@@ -20,7 +20,7 @@ export const localizacaoSchema = {
     .max(500, "Máximo de 500 caracteres.")
     .refine(
       (v) => v === "" || localizacaoValida(v),
-      "Use um link do Google Maps ou coordenadas no formato -20.7123,-51.6543."
+      "Use um link do Google Maps ou coordenadas no formato -20.7123,-51.6543.",
     )
     .optional(),
 };
@@ -76,13 +76,18 @@ export function LocalizacaoFields<T extends CamposLocalizacao>({
         setErroGps(ERROS_GPS[erro.code] ?? "Não foi possível obter a localização.");
         setBuscando(false);
       },
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 },
     );
   }
 
   return (
     <>
-      <IconField icon={Home} label="Endereço (opcional)" htmlFor="endereco_fazenda" error={erros.endereco_fazenda?.message}>
+      <IconField
+        icon={Home}
+        label="Endereço (opcional)"
+        htmlFor="endereco_fazenda"
+        error={erros.endereco_fazenda?.message}
+      >
         <ComCopiar alvo={copiavel ? "endereco_fazenda" : undefined} rotulo="endereço">
           <TintedInput
             id="endereco_fazenda"
@@ -95,7 +100,7 @@ export function LocalizacaoFields<T extends CamposLocalizacao>({
       </IconField>
 
       {/* GPS do aparelho, logo acima do campo que ele preenche. */}
-      
+
       <IconField
         icon={MapPinned}
         label="Localização"
@@ -103,11 +108,11 @@ export function LocalizacaoFields<T extends CamposLocalizacao>({
         error={erros.localizacao_google?.message}
       >
         <div className={styles.gps}>
-        <Button type="button" variant="brand" onClick={usarLocalizacaoAtual} disabled={buscando}>
-          {buscando ? "Obtendo localização..." : "Usar Localização Atual"}
-        </Button>
-        {erroGps ? <p className="form-error">{erroGps}</p> : null}
-      </div>
+          <Button type="button" variant="brand" onClick={usarLocalizacaoAtual} disabled={buscando}>
+            {buscando ? "Obtendo localização..." : "Usar Localização Atual"}
+          </Button>
+          {erroGps ? <p className="form-error">{erroGps}</p> : null}
+        </div>
         <ComCopiar alvo={copiavel ? "localizacao_google" : undefined} rotulo="localização">
           <TintedInput
             id="localizacao_google"

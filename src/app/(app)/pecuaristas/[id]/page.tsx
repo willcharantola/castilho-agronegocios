@@ -18,15 +18,13 @@ import { ApiError } from "@/lib/api-client";
 import { mensagemDeErro } from "@/lib/offline/rede";
 import { cn } from "@/lib/utils";
 import styles from "./page.module.css";
-import { useIsAdmin, useIsExterno } from "@/lib/permissoes";
+import { useIsAdmin } from "@/lib/permissoes";
 import { nomeResponsavelPecuarista } from "@/components/responsavel-fields";
 
 export default function EditarPecuaristaPage() {
   const params = useParams<{ id: string }>();
   // Normal: ficha só leitura (campos bloqueados, sem salvar nem excluir; a API recusa).
   const admin = useIsAdmin();
-  // Externo: só leitura, sem cadastrar fazenda (a API recusa com 403).
-  const externo = useIsExterno();
   const router = useRouter();
   const [fazendas, setFazendas] = React.useState<Fazenda[]>([]);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -139,15 +137,13 @@ export default function EditarPecuaristaPage() {
 
             <section className={styles.fazendas}>
               <p className="section-title">Fazendas vinculadas</p>
-              {externo ? null : (
-                <Button
-                  variant="brand"
-                  className={styles.adicionarFazenda}
-                  render={<Link href={`/pecuaristas/${params.id}/fazendas/nova`} />}
-                >
-                  <Plus size={16} aria-hidden /> Adicionar fazenda
-                </Button>
-              )}
+              <Button
+                variant="brand"
+                className={styles.adicionarFazenda}
+                render={<Link href={`/pecuaristas/${params.id}/fazendas/nova`} />}
+              >
+                <Plus size={16} aria-hidden /> Adicionar fazenda
+              </Button>
               {fazendas.length === 0 ? (
                 <div className="state-box glass-panel">Nenhuma fazenda vinculada.</div>
               ) : (

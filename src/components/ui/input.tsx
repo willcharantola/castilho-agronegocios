@@ -5,14 +5,7 @@ import { cn } from "@/lib/utils";
 import styles from "./input.module.css";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
-  return (
-    <InputPrimitive
-      type={type}
-      data-slot="input"
-      className={cn(styles.input, className)}
-      {...props}
-    />
-  );
+  return <InputPrimitive type={type} data-slot="input" className={cn(styles.input, className)} {...props} />;
 }
 
 export { Input };

@@ -44,7 +44,7 @@ export default function AdicionarFazendaPecuaristaPage() {
     }
     await adicionarFazenda(
       params.id,
-      escolha.tipo === "nova" ? escolha.dados : { fazenda_id: escolha.fazenda.fazenda_id }
+      escolha.tipo === "nova" ? escolha.dados : { fazenda_id: escolha.fazenda.fazenda_id },
     );
     router.push(voltarPara);
   }

@@ -23,7 +23,13 @@ const OPCOES_VISUALIZACAO: OpcaoBotao<StatusVisualizacao>[] = (["Privado", "Publ
   detalhe: AJUDA_VISUALIZACAO[v],
 }));
 
-/** Usuários que podem ser responsáveis por negócio: Admin e Normal (GET /usuarios/responsaveis, só Admin). */
+const NIVEL_DETALHE: Record<OpcaoResponsavel["nivel_acesso"], string> = {
+  Admin: "Administrador",
+  Normal: "Normal",
+  Externo: "Externo",
+};
+
+/** Usuários que podem ser responsáveis por negócio (GET /usuarios/responsaveis, só Admin). */
 export function useResponsaveis() {
   const [responsaveis, setResponsaveis] = React.useState<OpcaoResponsavel[] | null>(null);
   const [erro, setErro] = React.useState<string | null>(null);
@@ -63,7 +69,7 @@ export function CampoResponsavel({
   const opcoes: OpcaoBotao<string>[] = (responsaveis ?? []).map((u) => ({
     value: String(u.usuario_id),
     label: nomeDoUsuario(u),
-    detalhe: u.nivel_acesso === "Admin" ? "Administrador" : "Normal",
+    detalhe: NIVEL_DETALHE[u.nivel_acesso],
   }));
   return (
     <Field label="Usuário responsável" htmlFor={id} error={error ?? erro ?? undefined}>
@@ -134,7 +140,7 @@ export function nomeResponsavelPecuarista(p: { responsavel?: { nome: string; sob
 
 /**
  * Seletor "Usuário responsável" do pecuarista (só Admin): "Interno" (`null`, padrão) e os
- * usuários Externos. Não é o seletor do negócio, que continua só com Admin e Normal.
+ * usuários Externos (não é o seletor de responsável do negócio).
  */
 export function CampoResponsavelPecuarista({
   id,

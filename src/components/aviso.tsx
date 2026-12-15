@@ -45,7 +45,11 @@ export function AvisoProvider({ children }: { children: React.ReactNode }) {
         <DialogPrimitive.Portal>
           <DialogPrimitive.Backdrop className={styles.backdrop} />
           <DialogPrimitive.Popup className={styles.popup} role="alertdialog">
-            <Icone size={44} className={cn(styles.icone, sucesso ? styles.iconeSucesso : styles.iconeAviso)} aria-hidden />
+            <Icone
+              size={44}
+              className={cn(styles.icone, sucesso ? styles.iconeSucesso : styles.iconeAviso)}
+              aria-hidden
+            />
             {/* Só o ícone e a mensagem: a própria mensagem é o título do diálogo. */}
             <DialogPrimitive.Title className={styles.mensagem}>{exibido?.mensagem}</DialogPrimitive.Title>
             {exibido?.acao && (

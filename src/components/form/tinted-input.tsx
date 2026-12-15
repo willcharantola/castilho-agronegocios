@@ -15,9 +15,7 @@ const TINT_CLASS = {
 
 export const TintedInput = React.forwardRef<HTMLInputElement, TintedInputProps>(
   ({ className, tint = "green", ...props }, ref) => {
-    return (
-      <Input ref={ref} className={cn(styles.box, TINT_CLASS[tint], className)} {...props} />
-    );
-  }
+    return <Input ref={ref} className={cn(styles.box, TINT_CLASS[tint], className)} {...props} />;
+  },
 );
 TintedInput.displayName = "TintedInput";

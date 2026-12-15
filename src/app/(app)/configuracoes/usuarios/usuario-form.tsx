@@ -27,7 +27,7 @@ export const NIVEL_LABELS: Record<Usuario["nivel_acesso"], string> = {
 const AJUDA_NIVEL: Record<Usuario["nivel_acesso"], string> = {
   Admin: "Acesso total.",
   Normal: "Cadastra negócios e registra a pesagem dos negócios liberados para ele.",
-  Externo: "Parceiro (ex.: corretor): só vê, sem alterar, os pecuaristas direcionados a ele e as fazendas deles.",
+  Externo: "Parceiro (ex.: corretor): igual ao Normal, mas só vê os pecuaristas liberados a ele pelo administrador.",
 };
 
 const camposBase = {

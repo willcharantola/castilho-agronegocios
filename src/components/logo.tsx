@@ -8,12 +8,7 @@ import styles from "./logo.module.css";
  */
 export function Logo({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 120 132"
-      className={cn(styles.logo, className)}
-      role="img"
-      aria-label="Castilho Agronegócios"
-    >
+    <svg viewBox="0 0 120 132" className={cn(styles.logo, className)} role="img" aria-label="Castilho Agronegócios">
       <path
         d="M60 4 L112 22 V64 C112 96 90 118 60 128 C30 118 8 96 8 64 V22 Z"
         fill="var(--color-cream-soft)"

@@ -30,7 +30,9 @@
   background: var(--color-cream);
   padding: 1.25rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom));
   box-shadow: 0 -10px 30px -8px color-mix(in oklch, var(--color-dark) 35%, transparent);
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease;
 }
 
 .popup[data-starting-style],

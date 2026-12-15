@@ -69,7 +69,7 @@ export default function PecuaristasPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [reloadKey, setReloadKey] = React.useState(0);
   const [busca, setBusca] = React.useState("");
-  // Admin e Normal veem o responsável e filtram por ele; o Externo só lista (os seus).
+  // Admin e Normal veem o responsável e filtram por ele; o Externo só recebe os liberados a ele.
   const usuario = useUsuario();
   const externo = useIsExterno();
   const interno = usuario !== null && !externo;
@@ -197,8 +197,7 @@ export default function PecuaristasPage() {
         </div>
       ) : null}
 
-      {/* O Externo não cadastra (a API recusa com 403). */}
-      {usuario && !externo ? <Fab icon={Plus} label="Cadastrar pecuarista" href="/pecuaristas/novo" /> : null}
+      <Fab icon={Plus} label="Cadastrar pecuarista" href="/pecuaristas/novo" />
     </div>
   );
 }

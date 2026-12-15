@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, BarChart3, Building2, Settings, Users, Warehouse } from "lucide-react";
-import { useIsAdmin, useIsExterno } from "@/lib/permissoes";
+import { Home, BarChart3, Settings } from "lucide-react";
+import { useIsAdmin } from "@/lib/permissoes";
 import { cn } from "@/lib/utils";
 import styles from "./bottom-nav.module.css";
 
@@ -14,23 +14,14 @@ const TABS = [
   { href: "/configuracoes", icon: Settings, label: "Configurações" },
 ];
 
-/** Menu reduzido do usuário Externo: os seus pecuaristas, as fazendas deles e os frigoríficos. */
-const TABS_EXTERNO = [
-  { href: "/pecuaristas", icon: Users, label: "Pecuaristas", somenteAdmin: false },
-  { href: "/fazendas", icon: Warehouse, label: "Fazendas", somenteAdmin: false },
-  { href: "/compradores", icon: Building2, label: "Frigoríficos", somenteAdmin: false },
-  { href: "/configuracoes", icon: Settings, label: "Configurações", somenteAdmin: false },
-];
-
 export function BottomNav() {
   const pathname = usePathname();
   const admin = useIsAdmin();
-  const externo = useIsExterno();
 
   return (
     <nav className={cn(styles.nav, "pb-safe")}>
       <div className={cn(styles.bar, "glass-nav")}>
-        {(externo ? TABS_EXTERNO : TABS).map(({ href, icon: Icon, label, somenteAdmin }) => {
+        {TABS.map(({ href, icon: Icon, label, somenteAdmin }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           if (somenteAdmin && !admin) {
             return (

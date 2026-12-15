@@ -31,7 +31,9 @@
   padding: 1.5rem 1.25rem 1.25rem;
   text-align: center;
   box-shadow: 0 20px 50px -12px color-mix(in oklch, var(--color-dark) 40%, transparent);
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .popup[data-starting-style],

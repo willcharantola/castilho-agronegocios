@@ -32,17 +32,6 @@ const NEGOCIOS_DO_NORMAL = /^\/negocios(\/\d+(\/gado\/(novo|\d+\/editar))?|\/det
 const CADASTROS_DO_NORMAL =
   /^\/(fazendas|pecuaristas|compradores)(\/\d+|\/novo|\/novo\/fazendas|\/\d+\/fazendas\/nova)?\/?$/;
 
-/**
- * Usuário Externo: só as listas e fichas de pecuaristas, fazendas e frigoríficos (só leitura) e a tela de
- * Configurações (dados da conta e "Sair"). Qualquer outra rota volta para /pecuaristas.
- */
-const ROTAS_DO_EXTERNO = /^\/((pecuaristas|fazendas|compradores)(\/\d+)?|configuracoes)\/?$/;
-export const INICIO_DO_EXTERNO = "/pecuaristas";
-
-export function rotaPermitidaAoExterno(pathname: string) {
-  return ROTAS_DO_EXTERNO.test(pathname);
-}
-
 export function rotaSomenteAdmin(pathname: string) {
   if (NEGOCIOS_DO_NORMAL.test(pathname) || CADASTROS_DO_NORMAL.test(pathname)) return false;
   return SOMENTE_ADMIN.some((rota) => pathname === rota || pathname.startsWith(`${rota}/`));
@@ -56,20 +45,13 @@ export function RotasPorPerfil({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const usuario = useUsuario();
-  const nivel = usuario?.nivel_acesso;
-  // Checagem explícita de cada perfil: o Externo não cai nas regras do Normal.
-  const foraDoExterno = nivel === "Externo" && !rotaPermitidaAoExterno(pathname);
+  // Normal e Externo seguem as mesmas telas (o Externo só enxerga menos pecuaristas).
   const restrita = rotaSomenteAdmin(pathname);
-  const bloquear = foraDoExterno || (restrita && nivel !== "Admin");
+  const bloquear = restrita && usuario?.nivel_acesso !== "Admin";
 
   React.useEffect(() => {
-    if (!nivel) return;
-    if (nivel === "Externo") {
-      if (!rotaPermitidaAoExterno(pathname)) router.replace(INICIO_DO_EXTERNO);
-    } else if (restrita && nivel !== "Admin") {
-      router.replace("/");
-    }
-  }, [nivel, pathname, restrita, router]);
+    if (restrita && usuario && usuario.nivel_acesso !== "Admin") router.replace("/");
+  }, [restrita, usuario, router]);
 
   return bloquear ? null : <>{children}</>;
 }

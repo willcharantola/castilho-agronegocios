@@ -77,8 +77,8 @@ export default function ImpostosETaxasPage() {
       <BackLink href="/configuracoes" />
       <h1 className="page-title">Impostos e taxas</h1>
       <p className={styles.subtitle}>
-        Alíquotas aplicadas sobre o valor total dos negócios criados a partir de agora. Os negócios já
-        cadastrados mantêm as alíquotas com que foram criados.
+        Alíquotas aplicadas sobre o valor total dos negócios criados a partir de agora. Os negócios já cadastrados
+        mantêm as alíquotas com que foram criados.
       </p>
 
       {!loaded && !loadError ? <div className="state-box glass-panel">Carregando alíquotas...</div> : null}
@@ -87,7 +87,6 @@ export default function ImpostosETaxasPage() {
       {loaded ? (
         <form onSubmit={handleSubmit(onSubmit)} className="form-stack">
           <div className="form-fields">
-
             {CAMPOS.map(({ name, label }) => (
               <Field key={name} label={label} htmlFor={name} error={errors[name]?.message}>
                 <Controller

@@ -29,9 +29,7 @@ export function ListaGados({
   editavel?: boolean;
   onGadoClick?: (gado: ComPendencia<Gado>) => void;
 }) {
-  const cabecas = (loteFiltrado ? [loteFiltrado] : lotes).flatMap((lote) =>
-    lote.gados.map((gado) => ({ gado, lote }))
-  );
+  const cabecas = (loteFiltrado ? [loteFiltrado] : lotes).flatMap((lote) => lote.gados.map((gado) => ({ gado, lote })));
 
   if (cabecas.length === 0) {
     return (

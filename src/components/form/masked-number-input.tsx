@@ -51,6 +51,6 @@ export const MaskedNumberInput = React.forwardRef<HTMLInputElement, MaskedNumber
         placeholder={placeholder ?? (moeda ? "R$ 0,00" : "0%")}
       />
     );
-  }
+  },
 );
 MaskedNumberInput.displayName = "MaskedNumberInput";
