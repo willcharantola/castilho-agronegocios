@@ -1,5 +1,11 @@
 import { apiFetch } from "@/lib/api-client";
-import type { CreateUsuarioInput, OpcaoResponsavel, UpdateUsuarioInput, Usuario } from "@/lib/api/types";
+import type {
+  CreateUsuarioInput,
+  OpcaoResponsavel,
+  UpdateUsuarioInput,
+  Usuario,
+  UsuarioExterno,
+} from "@/lib/api/types";
 import { comCache } from "@/lib/offline/cache";
 
 /** Gestão de usuários: só Admin, e só da própria empresa (validado na API). */
@@ -26,4 +32,9 @@ export function deleteUsuario(id: number | string) {
 /** Opções do seletor "Usuário responsável" do negócio (só Admin). */
 export function fetchResponsaveis() {
   return comCache("usuarios-responsaveis", () => apiFetch<OpcaoResponsavel[]>("/usuarios/responsaveis"));
+}
+
+/** Usuários Externos da empresa: responsável do pecuarista e filtro da lista (Admin e Normal). */
+export function fetchExternos() {
+  return comCache("usuarios-externos", () => apiFetch<UsuarioExterno[]>("/usuarios/externos"));
 }

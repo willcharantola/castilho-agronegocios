@@ -52,6 +52,11 @@ export function useIsAdmin(): boolean {
   return useUsuario()?.nivel_acesso === "Admin";
 }
 
+/** Usuário Externo: só leitura dos pecuaristas direcionados a ele e das fazendas deles. */
+export function useIsExterno(): boolean {
+  return useUsuario()?.nivel_acesso === "Externo";
+}
+
 /** Valor formatado, ou "-" sem permissão ou quando a API mandou `null`. */
 export function valorRestrito<T>(
   valor: T | null | undefined,

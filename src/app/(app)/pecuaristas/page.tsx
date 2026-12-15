@@ -14,14 +14,14 @@ import { ApiError } from "@/lib/api-client";
 import { PendenteBadge } from "@/components/offline/pendente-badge";
 import { useVersaoSincronizacao } from "@/lib/offline/fila";
 import { mesclarPendentes, usePecuaristasPendentes } from "@/lib/offline/pendentes";
-import { nomeDoUsuario, nomeResponsavelPecuarista, useResponsaveis } from "@/components/responsavel-fields";
-import { useIsAdmin } from "@/lib/permissoes";
+import { nomeDoUsuario, nomeResponsavelPecuarista, useExternos } from "@/components/responsavel-fields";
+import { useIsExterno, useUsuario } from "@/lib/permissoes";
 import styles from "./page.module.css";
 
-/** Filtro por responsável: "" = todos os pecuaristas; "todos" = os marcados como "Todos". */
-type FiltroResponsavel = "" | "todos" | `${number}`;
+/** Filtro por responsável: "" = todos os pecuaristas; "interno" = sem Externo; número = o Externo. */
+type FiltroResponsavel = "" | "interno" | `${number}`;
 
-/** Só para o Admin (GET /usuarios/responsaveis é só dele): montado apenas quando é Admin. */
+/** Admin e Normal (GET /usuarios/externos): montado só para eles, nunca para o Externo. */
 function SeletorFiltroResponsavel({
   value,
   onChange,
@@ -29,7 +29,7 @@ function SeletorFiltroResponsavel({
   value: FiltroResponsavel;
   onChange: (v: FiltroResponsavel) => void;
 }) {
-  const { responsaveis } = useResponsaveis();
+  const { externos } = useExternos();
   return (
     <div className={styles.filtro}>
       <label htmlFor="filtro-responsavel" className={styles.filtroLabel}>
@@ -41,9 +41,9 @@ function SeletorFiltroResponsavel({
         value={value}
         onChange={(e) => onChange(e.target.value as FiltroResponsavel)}
       >
-        <option value="">Qualquer responsável</option>
-        <option value="todos">Todos (visível a todos)</option>
-        {(responsaveis ?? []).map((u) => (
+        <option value="">Todos</option>
+        <option value="interno">Interno</option>
+        {(externos ?? []).map((u) => (
           <option key={u.usuario_id} value={u.usuario_id}>
             {nomeDoUsuario(u)}
           </option>
@@ -69,7 +69,10 @@ export default function PecuaristasPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [reloadKey, setReloadKey] = React.useState(0);
   const [busca, setBusca] = React.useState("");
-  const admin = useIsAdmin();
+  // Admin e Normal veem o responsável e filtram por ele; o Externo só lista (os seus).
+  const usuario = useUsuario();
+  const externo = useIsExterno();
+  const interno = usuario !== null && !externo;
   const [filtroResponsavel, setFiltroResponsavel] = React.useState<FiltroResponsavel>("");
 
   React.useEffect(() => {
@@ -95,9 +98,9 @@ export default function PecuaristasPage() {
 
   const buscaLower = busca.trim().toLowerCase();
   const filtrados = pecuaristas?.filter((v) => {
-    if (admin && filtroResponsavel !== "") {
+    if (interno && filtroResponsavel !== "") {
       const responsavel = v.responsavel_id ?? null;
-      if (filtroResponsavel === "todos" ? responsavel !== null : responsavel !== Number(filtroResponsavel)) {
+      if (filtroResponsavel === "interno" ? responsavel !== null : responsavel !== Number(filtroResponsavel)) {
         return false;
       }
     }
@@ -121,7 +124,7 @@ export default function PecuaristasPage() {
         />
       </div>
 
-      {admin ? <SeletorFiltroResponsavel value={filtroResponsavel} onChange={setFiltroResponsavel} /> : null}
+      {interno ? <SeletorFiltroResponsavel value={filtroResponsavel} onChange={setFiltroResponsavel} /> : null}
 
       {pecuaristas === null && !error ? <div className="state-box glass-panel">Carregando pecuaristas...</div> : null}
 
@@ -140,9 +143,9 @@ export default function PecuaristasPage() {
         <div className="state-box glass-panel">
           {pecuaristas && pecuaristas.length > 0
             ? "Nenhum pecuarista encontrado para essa busca."
-            : admin
-              ? "Nenhum pecuarista cadastrado ainda."
-              : "Nenhum pecuarista disponível para você. Fale com o administrador."}
+            : externo
+              ? "Nenhum pecuarista direcionado a você ainda."
+              : "Nenhum pecuarista cadastrado ainda."}
         </div>
       ) : null}
 
@@ -169,8 +172,8 @@ export default function PecuaristasPage() {
                     <p className="card-meta-on-dark"></p>CPF/CNPJ: {pecuarista.cpf_cnpj}{" "}
                   </p>
                   <p className="card-meta-on-dark"> Fazendas: {nomesDasFazendas(pecuarista) || "—"} </p>
-                  {/* Só o Admin recebe o responsável da API. */}
-                  {admin && !pecuarista.pendente ? (
+                  {/* Admin e Normal recebem o responsável da API; o Externo não. */}
+                  {interno && !pecuarista.pendente ? (
                     <p className={styles.responsavel}>Responsável: {nomeResponsavelPecuarista(pecuarista)}</p>
                   ) : null}
                   {pecuarista.pendente ? <PendenteBadge pendente={pecuarista.pendente} /> : null}
@@ -194,7 +197,8 @@ export default function PecuaristasPage() {
         </div>
       ) : null}
 
-      <Fab icon={Plus} label="Cadastrar pecuarista" href="/pecuaristas/novo" />
+      {/* O Externo não cadastra (a API recusa com 403). */}
+      {usuario && !externo ? <Fab icon={Plus} label="Cadastrar pecuarista" href="/pecuaristas/novo" /> : null}
     </div>
   );
 }

@@ -52,3 +52,9 @@
   background: var(--color-dark);
   color: var(--color-white);
 }
+
+/* Selo do usuário Externo (parceiro). */
+.tagExterno {
+  background: var(--color-teal);
+  color: var(--color-white);
+}

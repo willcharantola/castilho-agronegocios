@@ -63,9 +63,7 @@ export default function UsuariosPage() {
       </div>
       {!online ? <p className={styles.hint}>Gestão de usuários indisponível sem internet.</p> : null}
 
-      {usuarios === null && !error ? (
-        <div className="state-box glass-panel">Carregando usuários...</div>
-      ) : null}
+      {usuarios === null && !error ? <div className="state-box glass-panel">Carregando usuários...</div> : null}
 
       {error ? (
         <div className="state-box state-error glass-panel">
@@ -102,7 +100,13 @@ export default function UsuariosPage() {
                 </p>
                 <p className={styles.cardMeta}>{usuario.email}</p>
                 <div className={styles.tags}>
-                  <span className={cn(styles.tag, usuario.nivel_acesso === "Admin" && styles.tagAdmin)}>
+                  <span
+                    className={cn(
+                      styles.tag,
+                      usuario.nivel_acesso === "Admin" && styles.tagAdmin,
+                      usuario.nivel_acesso === "Externo" && styles.tagExterno,
+                    )}
+                  >
                     {NIVEL_LABELS[usuario.nivel_acesso]}
                   </span>
                 </div>

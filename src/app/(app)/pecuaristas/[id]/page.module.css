@@ -71,3 +71,18 @@
   /* Mais perto da lista logo abaixo (a seção separa os itens em 0,75rem). */
   margin-bottom: -0.5rem;
 }
+
+/* Responsável do pecuarista como texto (Normal: só vê, não edita). */
+.responsavel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: var(--font-size-md);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.responsavelRotulo {
+  font-size: var(--font-size-xs);
+  color: color-mix(in oklch, var(--color-ink) 65%, transparent);
+}

@@ -18,12 +18,15 @@ import { ApiError } from "@/lib/api-client";
 import { mensagemDeErro } from "@/lib/offline/rede";
 import { cn } from "@/lib/utils";
 import styles from "./page.module.css";
-import { useIsAdmin } from "@/lib/permissoes";
+import { useIsAdmin, useIsExterno } from "@/lib/permissoes";
+import { nomeResponsavelPecuarista } from "@/components/responsavel-fields";
 
 export default function EditarPecuaristaPage() {
   const params = useParams<{ id: string }>();
   // Normal: ficha só leitura (campos bloqueados, sem salvar nem excluir; a API recusa).
   const admin = useIsAdmin();
+  // Externo: só leitura, sem cadastrar fazenda (a API recusa com 403).
+  const externo = useIsExterno();
   const router = useRouter();
   const [fazendas, setFazendas] = React.useState<Fazenda[]>([]);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -32,6 +35,8 @@ export default function EditarPecuaristaPage() {
   const [desvinculando, setDesvinculando] = React.useState<number | null>(null);
   const [loaded, setLoaded] = React.useState(false);
   const [nome, setNome] = React.useState("");
+  /** Responsável como texto para o Normal; null quando a API não manda (Externo). */
+  const [responsavelTexto, setResponsavelTexto] = React.useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -58,6 +63,7 @@ export default function EditarPecuaristaPage() {
         });
         setFazendas((pecuarista.pecuarista_fazenda ?? []).map((v) => v.fazenda));
         setNome(pecuarista.nome_pecuarista);
+        setResponsavelTexto(pecuarista.responsavel_id !== undefined ? nomeResponsavelPecuarista(pecuarista) : null);
         setLoaded(true);
       })
       .catch((err: unknown) => {
@@ -123,17 +129,25 @@ export default function EditarPecuaristaPage() {
               <p className="section-title">Dados do pecuarista</p>
               {submitError ? <p className="form-error">{submitError}</p> : null}
               <PecuaristaFields register={register} control={control} errors={errors} copiavel comResponsavel={admin} />
+              {!admin && responsavelTexto !== null ? (
+                <div className={styles.responsavel}>
+                  <span className={styles.responsavelRotulo}>Usuário responsável</span>
+                  <span>{responsavelTexto}</span>
+                </div>
+              ) : null}
             </fieldset>
 
             <section className={styles.fazendas}>
               <p className="section-title">Fazendas vinculadas</p>
-              <Button
-                variant="brand"
-                className={styles.adicionarFazenda}
-                render={<Link href={`/pecuaristas/${params.id}/fazendas/nova`} />}
-              >
-                <Plus size={16} aria-hidden /> Adicionar fazenda
-              </Button>
+              {externo ? null : (
+                <Button
+                  variant="brand"
+                  className={styles.adicionarFazenda}
+                  render={<Link href={`/pecuaristas/${params.id}/fazendas/nova`} />}
+                >
+                  <Plus size={16} aria-hidden /> Adicionar fazenda
+                </Button>
+              )}
               {fazendas.length === 0 ? (
                 <div className="state-box glass-panel">Nenhuma fazenda vinculada.</div>
               ) : (

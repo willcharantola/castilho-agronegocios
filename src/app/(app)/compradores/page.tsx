@@ -12,10 +12,12 @@ import { ApiError } from "@/lib/api-client";
 import { PendenteBadge } from "@/components/offline/pendente-badge";
 import { useVersaoSincronizacao } from "@/lib/offline/fila";
 import { mesclarPendentes, useCompradoresPendentes } from "@/lib/offline/pendentes";
+import { useUsuario } from "@/lib/permissoes";
 import styles from "./page.module.css";
 import { semPontuacaoIE } from "@/lib/inscricao-estadual";
 
 export default function CompradoresPage() {
+  const usuario = useUsuario();
   const [compradoresServidor, setCompradores] = React.useState<Comprador[] | null>(null);
   // Cadastros feitos offline aparecem no topo, marcados como pendentes de sincronização.
   const compradoresPendentes = useCompradoresPendentes();
@@ -121,7 +123,10 @@ export default function CompradoresPage() {
         </div>
       ) : null}
 
-      <Fab icon={Plus} label="Cadastrar comprador" href="/compradores/novo" />
+      {/* O Externo só consulta os frigoríficos (a API recusa o cadastro com 403). */}
+      {usuario && usuario.nivel_acesso !== "Externo" ? (
+        <Fab icon={Plus} label="Cadastrar comprador" href="/compradores/novo" />
+      ) : null}
     </div>
   );
 }
