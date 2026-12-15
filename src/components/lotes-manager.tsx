@@ -33,7 +33,7 @@ export function LotesManager({
 
   const nomesDosOutros = React.useMemo(
     () => lotes.filter((l) => l.lote_id !== emEdicao?.lote_id).map((l) => l.nome_lote),
-    [lotes, emEdicao]
+    [lotes, emEdicao],
   );
 
   async function concluir() {

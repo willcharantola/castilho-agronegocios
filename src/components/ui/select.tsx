@@ -10,30 +10,14 @@ import styles from "./select.module.css";
 const Select = SelectPrimitive.Root;
 
 function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
-  return (
-    <SelectPrimitive.Value
-      data-slot="select-value"
-      className={cn(styles.value, className)}
-      {...props}
-    />
-  );
+  return <SelectPrimitive.Value data-slot="select-value" className={cn(styles.value, className)} {...props} />;
 }
 
-function SelectTrigger({
-  className,
-  children,
-  ...props
-}: SelectPrimitive.Trigger.Props) {
+function SelectTrigger({ className, children, ...props }: SelectPrimitive.Trigger.Props) {
   return (
-    <SelectPrimitive.Trigger
-      data-slot="select-trigger"
-      className={cn(styles.trigger, className)}
-      {...props}
-    >
+    <SelectPrimitive.Trigger data-slot="select-trigger" className={cn(styles.trigger, className)} {...props}>
       {children}
-      <SelectPrimitive.Icon
-        render={<ChevronDownIcon className={styles.icon} size={18} />}
-      />
+      <SelectPrimitive.Icon render={<ChevronDownIcon className={styles.icon} size={18} />} />
     </SelectPrimitive.Trigger>
   );
 }
@@ -48,10 +32,7 @@ function SelectContent({
   alignItemWithTrigger = true,
   ...props
 }: SelectPrimitive.Popup.Props &
-  Pick<
-    SelectPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
-  >) {
+  Pick<SelectPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger">) {
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner
@@ -62,11 +43,7 @@ function SelectContent({
         alignItemWithTrigger={alignItemWithTrigger}
         className={styles.positioner}
       >
-        <SelectPrimitive.Popup
-          data-slot="select-content"
-          className={cn(styles.popup, className)}
-          {...props}
-        >
+        <SelectPrimitive.Popup data-slot="select-content" className={cn(styles.popup, className)} {...props}>
           <SelectScrollUpButton />
           <SelectPrimitive.List>{children}</SelectPrimitive.List>
           <SelectScrollDownButton />
@@ -95,15 +72,9 @@ function SelectScrollUpButton(props: React.ComponentProps<typeof SelectPrimitive
   );
 }
 
-function SelectScrollDownButton(
-  props: React.ComponentProps<typeof SelectPrimitive.ScrollDownArrow>
-) {
+function SelectScrollDownButton(props: React.ComponentProps<typeof SelectPrimitive.ScrollDownArrow>) {
   return (
-    <SelectPrimitive.ScrollDownArrow
-      data-slot="select-scroll-down-button"
-      className={styles.scrollButton}
-      {...props}
-    >
+    <SelectPrimitive.ScrollDownArrow data-slot="select-scroll-down-button" className={styles.scrollButton} {...props}>
       <ChevronDownIcon size={16} />
     </SelectPrimitive.ScrollDownArrow>
   );

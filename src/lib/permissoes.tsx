@@ -52,7 +52,7 @@ export function useIsAdmin(): boolean {
   return useUsuario()?.nivel_acesso === "Admin";
 }
 
-/** Usuário Externo: só leitura dos pecuaristas direcionados a ele e das fazendas deles. */
+/** Usuário Externo: igual ao Normal, mas só enxerga os pecuaristas liberados a ele pelo Admin. */
 export function useIsExterno(): boolean {
   return useUsuario()?.nivel_acesso === "Externo";
 }

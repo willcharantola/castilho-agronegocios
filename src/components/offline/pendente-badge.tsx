@@ -12,7 +12,11 @@ export function PendenteBadge({ pendente, className }: { pendente: InfoPendente;
       title={erro ? pendente.erroMensagem : undefined}
     >
       <CloudOff size={12} aria-hidden />
-      {pendente.status === "revisao" ? "Precisa de revisão" : erro ? "Erro ao sincronizar" : "Pendente de sincronização"}
+      {pendente.status === "revisao"
+        ? "Precisa de revisão"
+        : erro
+          ? "Erro ao sincronizar"
+          : "Pendente de sincronização"}
     </span>
   );
 }

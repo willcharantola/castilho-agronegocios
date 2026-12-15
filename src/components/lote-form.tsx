@@ -31,7 +31,7 @@ function criarSchema(modalidade: Modalidade, nomesExistentes: string[]) {
         z.coerce
           .number({ error: "Informe o valor." })
           .positive("Deve ser maior que zero.")
-          .refine((v) => Math.round(v * 100) === v * 100, "Use no máximo 2 casas decimais.")
+          .refine((v) => Math.round(v * 100) === v * 100, "Use no máximo 2 casas decimais."),
       ),
       rendimento_carcaca: z.preprocess(
         vazioParaUndefined,
@@ -40,7 +40,7 @@ function criarSchema(modalidade: Modalidade, nomesExistentes: string[]) {
           .min(0, "Deve ser entre 0 e 100.")
           .max(100, "Deve ser entre 0 e 100.")
           .refine((v) => Math.round(v * 100) === v * 100, "Use no máximo 2 casas decimais.")
-          .optional()
+          .optional(),
       ),
       tipo_lote: z.enum(["Vaca", "Boi", "Novilha", "Garrote", "Bezerro", "Variados"], {
         error: "Selecione o tipo de lote.",
@@ -55,7 +55,7 @@ function criarSchema(modalidade: Modalidade, nomesExistentes: string[]) {
         .optional(),
       qtd_animais: z.preprocess(
         vazioParaUndefined,
-        z.coerce.number().int("Deve ser um número inteiro.").min(1, "Deve ser pelo menos 1.").optional()
+        z.coerce.number().int("Deve ser um número inteiro.").min(1, "Deve ser pelo menos 1.").optional(),
       ),
     })
     .superRefine((v, ctx) => {
@@ -105,8 +105,12 @@ export function LoteForm({
   const [erro, setErro] = React.useState<string | null>(null);
   const [excluindo, setExcluindo] = React.useState(false);
   const schema = React.useMemo(
-    () => criarSchema(modalidade, nomesExistentes.map((n) => n.toLowerCase())),
-    [modalidade, nomesExistentes]
+    () =>
+      criarSchema(
+        modalidade,
+        nomesExistentes.map((n) => n.toLowerCase()),
+      ),
+    [modalidade, nomesExistentes],
   );
   const {
     register,
@@ -275,7 +279,11 @@ export function LoteForm({
         </Field>
 
         <div className="form-row">
-          <Field label="Média do carimbo (opcional)" htmlFor={id("media_carimbo")} error={errors.media_carimbo?.message}>
+          <Field
+            label="Média do carimbo (opcional)"
+            htmlFor={id("media_carimbo")}
+            error={errors.media_carimbo?.message}
+          >
             <TintedInput
               id={id("media_carimbo")}
               tint="pink"

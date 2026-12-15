@@ -55,12 +55,7 @@ export function TipoNegocioForm({
           setValor(novo);
         }}
       />
-      <Button
-        type="submit"
-        variant="brand"
-        className={styles.atualizar}
-        disabled={salvando || valor === tipoNegocio}
-      >
+      <Button type="submit" variant="brand" className={styles.atualizar} disabled={salvando || valor === tipoNegocio}>
         {salvando ? "Atualizando..." : "Atualizar"}
       </Button>
     </form>

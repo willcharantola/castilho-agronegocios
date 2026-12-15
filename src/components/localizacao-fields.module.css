@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
- 
+
   /* Junto do campo de localização logo abaixo (os campos são separados em 1,25rem). */
   margin-bottom: -10.5rem;
 }

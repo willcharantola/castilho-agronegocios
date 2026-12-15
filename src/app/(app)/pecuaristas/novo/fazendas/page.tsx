@@ -72,19 +72,17 @@ export default function NovoPecuaristaFazendasPage() {
       // local, resolvida na sincronização.
       const fazendas = await Promise.all(
         data.fazendas.map(async (f) =>
-          f.tipo === "nova" ? { ...f.dados, uuid_origem: f.uuid } : await referencia("fazenda", f.fazenda.fazenda_id)
-        )
+          f.tipo === "nova" ? { ...f.dados, uuid_origem: f.uuid } : await referencia("fazenda", f.fazenda.fazenda_id),
+        ),
       );
       const exibicao: ExibicaoPecuarista = {
-        fazendas: data.fazendas.map((f) =>
-          f.tipo === "nova" ? { ...f.dados } : { ...f.fazenda }
-        ),
+        fazendas: data.fazendas.map((f) => (f.tipo === "nova" ? { ...f.dados } : { ...f.fazenda })),
       };
       await enviarOuEnfileirar(
         "pecuarista",
         { ...dados, fazendas },
         (payload, uuid) => createPecuarista({ ...(payload as CreatePecuaristaInput), uuid_origem: uuid }),
-        { exibicao }
+        { exibicao },
       );
       const returnTo = data.returnTo;
       reset();

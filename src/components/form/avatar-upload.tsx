@@ -114,14 +114,7 @@ export function AvatarUpload({
         </span>
       </button>
 
-      <input
-        ref={inputRef}
-        id={id}
-        type="file"
-        accept={TIPOS_ACEITOS.join(",")}
-        hidden
-        onChange={aoEscolherArquivo}
-      />
+      <input ref={inputRef} id={id} type="file" accept={TIPOS_ACEITOS.join(",")} hidden onChange={aoEscolherArquivo} />
 
       <p className={styles.label}>Marca da fazenda (opcional)</p>
       {!online ? <p className={styles.hint}>Envio de imagem indisponível sem internet.</p> : null}

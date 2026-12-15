@@ -13,9 +13,7 @@ import { mesclarPendentes, useFazendasPendentes, type ComPendencia } from "@/lib
 import { cn } from "@/lib/utils";
 import styles from "./adicionar-fazenda.module.css";
 
-export type FazendaEscolhida =
-  | { tipo: "nova"; dados: CreateFazendaInput }
-  | { tipo: "existente"; fazenda: Fazenda };
+export type FazendaEscolhida = { tipo: "nova"; dados: CreateFazendaInput } | { tipo: "existente"; fazenda: Fazenda };
 
 /** Busca por nome entre as fazendas já cadastradas (inclusive as ainda só no aparelho). */
 function VincularFazenda({
@@ -30,7 +28,7 @@ function VincularFazenda({
   const fazendasPendentes = useFazendasPendentes();
   const fazendas = React.useMemo(
     () => mesclarPendentes(fazendasServidor, fazendasPendentes),
-    [fazendasServidor, fazendasPendentes]
+    [fazendasServidor, fazendasPendentes],
   );
   const [error, setError] = React.useState<string | null>(null);
   const [busca, setBusca] = React.useState("");
@@ -45,7 +43,7 @@ function VincularFazenda({
 
   const buscaLower = busca.trim().toLowerCase();
   const filtradas = fazendas?.filter(
-    (f) => !ignorar.includes(f.fazenda_id) && (buscaLower === "" || f.nome_fazenda.toLowerCase().includes(buscaLower))
+    (f) => !ignorar.includes(f.fazenda_id) && (buscaLower === "" || f.nome_fazenda.toLowerCase().includes(buscaLower)),
   );
 
   return (

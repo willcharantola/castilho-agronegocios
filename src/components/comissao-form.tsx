@@ -49,9 +49,7 @@ export function ComissaoForm(props: ComissaoFormProps) {
     return (
       <div className={cn(styles.card, "glass-panel")}>
         <p className={styles.title}>{ROTULOS[props.modo]}</p>
-        <p className={styles.hint}>
-          {COMISSAO_MASCARADA} · Toque no olho no topo da página para ver e editar.
-        </p>
+        <p className={styles.hint}>{COMISSAO_MASCARADA} · Toque no olho no topo da página para ver e editar.</p>
       </div>
     );
   }
@@ -102,8 +100,10 @@ function ComissaoFormVisivel({
     // Mesma faixa do CHECK do banco (0 a 100) nos dois modos.
     if (Number.isNaN(informado) || informado < 0 || informado > 100) {
       avisar(
-        modo === "por_arroba" ? "Informe um valor entre R$ 0,00 e R$ 100,00." : "Informe uma porcentagem entre 0 e 100.",
-        "aviso"
+        modo === "por_arroba"
+          ? "Informe um valor entre R$ 0,00 e R$ 100,00."
+          : "Informe uma porcentagem entre 0 e 100.",
+        "aviso",
       );
       return;
     }
