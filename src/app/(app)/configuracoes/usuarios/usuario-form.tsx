@@ -20,6 +20,14 @@ import styles from "./usuario-form.module.css";
 export const NIVEL_LABELS: Record<Usuario["nivel_acesso"], string> = {
   Admin: "Administrador",
   Normal: "Normal",
+  Externo: "Externo",
+};
+
+/** Explicação curta de cada nível, abaixo do seletor. */
+const AJUDA_NIVEL: Record<Usuario["nivel_acesso"], string> = {
+  Admin: "Acesso total.",
+  Normal: "Cadastra negócios e registra a pesagem dos negócios liberados para ele.",
+  Externo: "Parceiro (ex.: corretor): só vê, sem alterar, os pecuaristas direcionados a ele e as fazendas deles.",
 };
 
 const camposBase = {
@@ -31,7 +39,7 @@ const camposBase = {
     .toLowerCase()
     .max(254, "Máximo de 254 caracteres.")
     .pipe(z.email("Informe um e-mail válido.")),
-  nivel_acesso: z.enum(["Admin", "Normal"], { error: "Selecione o nível de acesso." }),
+  nivel_acesso: z.enum(["Admin", "Normal", "Externo"], { error: "Selecione o nível de acesso." }),
 };
 const senhaValida = z
   .string()
@@ -120,17 +128,21 @@ export function UsuarioForm({
             control={control}
             name="nivel_acesso"
             render={({ field }) => (
-              <Select value={field.value ?? null} onValueChange={field.onChange}>
-                <SelectTrigger id="nivel_acesso" className={cn(fieldBox.box, fieldBox.pink)}>
-                  <SelectValue>
-                    {(value: NivelAcesso | null) => (value ? NIVEL_LABELS[value] : "Selecione")}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Admin">{NIVEL_LABELS.Admin}</SelectItem>
-                  <SelectItem value="Normal">{NIVEL_LABELS.Normal}</SelectItem>
-                </SelectContent>
-              </Select>
+              <>
+                <Select value={field.value ?? null} onValueChange={field.onChange}>
+                  <SelectTrigger id="nivel_acesso" className={cn(fieldBox.box, fieldBox.pink)}>
+                    <SelectValue>
+                      {(value: NivelAcesso | null) => (value ? NIVEL_LABELS[value] : "Selecione")}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Admin">{NIVEL_LABELS.Admin}</SelectItem>
+                    <SelectItem value="Normal">{NIVEL_LABELS.Normal}</SelectItem>
+                    <SelectItem value="Externo">{NIVEL_LABELS.Externo}</SelectItem>
+                  </SelectContent>
+                </Select>
+                {field.value ? <p className="form-hint">{AJUDA_NIVEL[field.value as NivelAcesso]}</p> : null}
+              </>
             )}
           />
         </Field>

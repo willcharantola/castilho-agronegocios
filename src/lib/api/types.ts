@@ -6,7 +6,8 @@
 
 import type { ModoComissao } from "@/lib/comissao";
 
-export type NivelAcesso = "Admin" | "Normal";
+/** Externo (ex.: corretor parceiro): só vê, em modo leitura, os pecuaristas direcionados a ele. */
+export type NivelAcesso = "Admin" | "Normal" | "Externo";
 
 export type Usuario = {
   usuario_id: number;
@@ -60,8 +61,8 @@ export type Pecuarista = {
   conta: string | null;
   chave_pix: string | null;
   /**
-   * Usuário a quem o pecuarista está direcionado; null = "Todos". Só vem para o Admin (o
-   * Normal recebe só os pecuaristas que enxerga: "Todos" e os seus).
+   * Usuário Externo a quem o pecuarista está direcionado; null = Interno (só Admin e Normal
+   * enxergam). Vem para Admin e Normal; o Externo não recebe.
    */
   responsavel_id?: number | null;
   responsavel?: { usuario_id: number; nome: string; sobrenome: string } | null;
@@ -127,6 +128,9 @@ export type ResponsavelNegocio = { usuario_id: number; nome: string };
 
 /** GET /usuarios/responsaveis (só Admin): opções do seletor "Usuário responsável". */
 export type OpcaoResponsavel = Pick<Usuario, "usuario_id" | "nome" | "sobrenome" | "nivel_acesso">;
+
+/** GET /usuarios/externos (Admin e Normal): opções do responsável do pecuarista. */
+export type UsuarioExterno = Pick<Usuario, "usuario_id" | "nome" | "sobrenome">;
 
 export type Negocio = {
   negocio_id: number;
@@ -339,7 +343,7 @@ export type DadosPecuaristaInput = {
   agencia: string;
   conta: string;
   chave_pix: string;
-  /** Só o Admin envia: usuário responsável, ou null = "Todos". */
+  /** Só o Admin envia: usuário Externo responsável, ou null = Interno. */
   responsavel_id?: number | null;
 };
 

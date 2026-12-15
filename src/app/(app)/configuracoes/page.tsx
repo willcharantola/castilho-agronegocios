@@ -43,6 +43,8 @@ export default function ConfiguracoesPage() {
   const router = useRouter();
   const usuario = useUsuario();
   const admin = usuario?.nivel_acesso === "Admin";
+  // O Externo não vê nenhuma configuração da empresa: só os dados da conta e "Sair".
+  const externo = usuario?.nivel_acesso === "Externo";
 
   async function handleLogout() {
     const naFila = await contarPendentesNaFila();
@@ -82,7 +84,7 @@ export default function ConfiguracoesPage() {
       ) : null}
 
       <nav className="card-list" aria-label="Configurações">
-        {ITENS.map(({ href, icon: Icon, titulo, descricao, somenteAdmin }) => {
+        {(externo ? [] : ITENS).map(({ href, icon: Icon, titulo, descricao, somenteAdmin }) => {
           const bloqueado = Boolean(somenteAdmin) && !admin;
           const conteudo = (
             <>

@@ -3,8 +3,8 @@
 import * as React from "react";
 import { Field } from "@/components/form/field";
 import { OpcoesBotoes, type OpcaoBotao } from "@/components/form/opcoes-botoes";
-import { fetchResponsaveis } from "@/lib/api/usuarios";
-import type { OpcaoResponsavel, StatusVisualizacao } from "@/lib/api/types";
+import { fetchExternos, fetchResponsaveis } from "@/lib/api/usuarios";
+import type { OpcaoResponsavel, StatusVisualizacao, UsuarioExterno } from "@/lib/api/types";
 import { mensagemDeErro } from "@/lib/offline/rede";
 
 export const VISUALIZACAO_LABELS: Record<StatusVisualizacao, string> = {
@@ -23,7 +23,7 @@ const OPCOES_VISUALIZACAO: OpcaoBotao<StatusVisualizacao>[] = (["Privado", "Publ
   detalhe: AJUDA_VISUALIZACAO[v],
 }));
 
-/** Usuários da empresa que podem ser responsáveis (GET /usuarios/responsaveis, só Admin). */
+/** Usuários que podem ser responsáveis por negócio: Admin e Normal (GET /usuarios/responsaveis, só Admin). */
 export function useResponsaveis() {
   const [responsaveis, setResponsaveis] = React.useState<OpcaoResponsavel[] | null>(null);
   const [erro, setErro] = React.useState<string | null>(null);
@@ -102,16 +102,39 @@ export function CampoVisualizacao({
   );
 }
 
-const TODOS = "todos";
+const INTERNO = "interno";
 
-/** "Todos" ou o nome do usuário responsável pelo pecuarista (resposta do Admin). */
+export const AJUDA_RESPONSAVEL_PECUARISTA =
+  "Interno: visível apenas para Admin e Normal. Escolhendo um Externo, ele também passa a ver este pecuarista.";
+
+/** Usuários Externos da empresa (GET /usuarios/externos, Admin e Normal). */
+export function useExternos() {
+  const [externos, setExternos] = React.useState<UsuarioExterno[] | null>(null);
+  const [erro, setErro] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    let cancelado = false;
+    fetchExternos()
+      .then((dados) => {
+        if (!cancelado) setExternos(dados);
+      })
+      .catch((err: unknown) => {
+        if (!cancelado) setErro(mensagemDeErro(err, "Não foi possível carregar os usuários Externos."));
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+  return { externos, erro };
+}
+
+/** "Interno" ou o nome do Externo responsável pelo pecuarista (resposta de Admin e Normal). */
 export function nomeResponsavelPecuarista(p: { responsavel?: { nome: string; sobrenome: string } | null }) {
-  return p.responsavel ? nomeDoUsuario(p.responsavel) : "Todos";
+  return p.responsavel ? nomeDoUsuario(p.responsavel) : "Interno";
 }
 
 /**
- * Seletor "Usuário responsável" do pecuarista (só Admin): o mesmo do negócio, com "Todos"
- * como primeira opção (`null`).
+ * Seletor "Usuário responsável" do pecuarista (só Admin): "Interno" (`null`, padrão) e os
+ * usuários Externos. Não é o seletor do negócio, que continua só com Admin e Normal.
  */
 export function CampoResponsavelPecuarista({
   id,
@@ -124,34 +147,36 @@ export function CampoResponsavelPecuarista({
   onChange: (usuarioId: number | null) => void;
   error?: string;
 }) {
-  const { responsaveis, erro } = useResponsaveis();
+  const { externos, erro } = useExternos();
   const opcoes: OpcaoBotao<string>[] = [
-    { value: TODOS, label: "Todos", detalhe: "Todos os usuários" },
-    ...(responsaveis ?? []).map((u) => ({
+    { value: INTERNO, label: "Interno", detalhe: "Admin e Normal" },
+    ...(externos ?? []).map((u) => ({
       value: String(u.usuario_id),
       label: nomeDoUsuario(u),
-      detalhe: u.nivel_acesso === "Admin" ? "Administrador" : "Normal",
+      detalhe: "Externo",
     })),
   ];
 
   function escolher(v: string) {
-    const novo = v === TODOS ? null : Number(v);
+    const novo = v === INTERNO ? null : Number(v);
     if (novo !== (value ?? null)) onChange(novo);
   }
 
   return (
     <Field label="Usuário responsável" htmlFor={id} error={error ?? erro ?? undefined}>
-      {responsaveis === null && !erro ? <p className="form-hint">Carregando usuários...</p> : null}
-      {responsaveis ? (
+      {externos === null && !erro ? <p className="form-hint">Carregando usuários...</p> : null}
+      {externos ? (
         <OpcoesBotoes
           id={id}
           ariaLabel="Usuário responsável"
           opcoes={opcoes}
-          value={value != null ? String(value) : TODOS}
+          value={value != null ? String(value) : INTERNO}
           onChange={escolher}
           grade
         />
       ) : null}
+      {externos && externos.length === 0 ? <p className="form-hint">Nenhum usuário Externo cadastrado.</p> : null}
+      <p className="form-hint">{AJUDA_RESPONSAVEL_PECUARISTA}</p>
     </Field>
   );
 }
