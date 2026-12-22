@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { fetchNegocio } from "@/lib/api/negocios";
+import { comCabecasDosCaminhoes } from "@/lib/balancao";
 import type { NegocioDetail } from "@/lib/api/types";
 import { offlineDb } from "@/lib/offline/db";
 import { ehIdTemporario, useVersaoSincronizacao, type RegistroSalvo } from "@/lib/offline/fila";
@@ -28,9 +29,7 @@ export function useNegocioComPendencias(negocioId: number | null | undefined) {
   const local = useLiveQuery(async () => {
     if (!negocioId || !temporario) return null;
     const registro = (await offlineDb.pendentes.get(-negocioId)) as RegistroSalvo | undefined;
-    const mapeado = registro
-      ? undefined
-      : await offlineDb.mapeamentos.where("idLocal").equals(-negocioId).first();
+    const mapeado = registro ? undefined : await offlineDb.mapeamentos.where("idLocal").equals(-negocioId).first();
     return { registro, idReal: mapeado?.idReal };
   }, [negocioId, temporario]);
 
@@ -53,8 +52,9 @@ export function useNegocioComPendencias(negocioId: number | null | undefined) {
   const pendencias = usePendenciasNegocio(negocioId);
   const base = temporario ? (local?.registro ? negocioDetailDePendente(local.registro) : null) : servidor;
   const negocio: NegocioComPendencias | null = React.useMemo(
-    () => (base ? comPendencias(base, pendencias) : null),
-    [base, pendencias]
+    // Balanção: cabeças sempre pela soma dos caminhões (ver comCabecasDosCaminhoes).
+    () => (base ? comCabecasDosCaminhoes(comPendencias(base, pendencias)) : null),
+    [base, pendencias],
   );
 
   return { negocio, erro, recarregar, idReal: local?.idReal ?? null };

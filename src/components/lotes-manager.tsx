@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import styles from "./lotes-manager.module.css";
 
 /**
- * Lotes de um negócio com pesagem ("arroba"/"kg"): botão "Adicionar lote" (abre o
+ * Lotes de um negócio com pesagem ("arroba"/"kg"/"balancao"): botão "Adicionar lote" (abre o
  * formulário em modal) e a lista dos cadastrados — tocar em um lote abre o mesmo
  * formulário em modo edição, com "Salvar" e "Excluir lote".
  */
@@ -70,11 +70,13 @@ export function LotesManager({
                 <p className="card-meta">
                   {VALOR_UNIDADE_LABELS[modalidade]}: {formatCurrency(lote.valor_unidade)}
                 </p>
-                {modalidade === "arroba" ? (
+                {modalidade === "arroba" || modalidade === "balancao" ? (
                   <p className="card-meta">Rend.: {formatPercent(lote.rendimento_carcaca)}</p>
                 ) : null}
                 <p className="card-meta">
-                  {lote.gados.length} {lote.gados.length === 1 ? "cabeça pesada" : "cabeças pesadas"}
+                  {modalidade === "balancao"
+                    ? `${lote.qtd_animais} cabeça(s) · ${lote.pesagens_balancao.length} caminhão(ões) pesado(s)`
+                    : `${lote.gados.length} ${lote.gados.length === 1 ? "cabeça pesada" : "cabeças pesadas"}`}
                 </p>
                 {lote.pendente ? <PendenteBadge pendente={lote.pendente} /> : null}
               </div>

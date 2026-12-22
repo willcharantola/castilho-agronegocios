@@ -13,10 +13,13 @@ import { Fab } from "@/components/fab";
 import { ComissaoForm } from "@/components/comissao-form";
 import { ListaGados } from "@/components/lista-gados";
 import { NegocioCarrossel } from "@/components/negocio-carrossel";
+import { CaminhaoEditDialog } from "@/components/pesagem/caminhao-form";
+import { ListaCaminhoes } from "@/components/pesagem/lista-caminhoes";
 import { TipoNegocioForm } from "@/components/tipo-negocio-form";
 import { cn } from "@/lib/utils";
 import { modoDoNegocio } from "@/lib/comissao";
 import { deleteNegocio } from "@/lib/api/negocios";
+import type { PesagemBalancao } from "@/lib/api/types";
 import { gerarRomaneios, type TipoRelatorio } from "@/lib/relatorio-romaneio";
 import { useEntregarRelatorio } from "@/components/previa-relatorio";
 import { negocioParaRomaneio } from "@/lib/flows/romaneio-local";
@@ -59,6 +62,9 @@ function NegocioDetalheCompleto({ negocioId }: { negocioId: number }) {
   // Comissão: "-" para Normal; para Admin começa escondida e o olho revela.
   const comissao = useExibicaoComissao();
   const porCabeca = negocio?.modalidade === "cabeca";
+  const porCaminhao = negocio?.modalidade === "balancao";
+  // Caminhão aberto no modal de edição (modalidade "balancao").
+  const [caminhaoEmEdicao, setCaminhaoEmEdicao] = React.useState<PesagemBalancao | null>(null);
   const sincronizado = (negocio?.negocio_id ?? 0) > 0;
 
   // Filtro dos chips do carrossel: 0 = "Geral", i = i-ésimo lote.
@@ -66,7 +72,9 @@ function NegocioDetalheCompleto({ negocioId }: { negocioId: number }) {
   const lotes = negocio?.lotes ?? [];
   const loteFiltrado = filtro > 0 ? (lotes[Math.min(filtro, lotes.length) - 1] ?? null) : null;
   // Lotes ou cabeças ainda na fila offline seriam enviados a um negócio que não existe mais.
-  const temPendencias = lotes.some((lote) => lote.pendente || lote.gados.some((gado) => gado.pendente));
+  const temPendencias = lotes.some(
+    (lote) => lote.pendente || [...lote.gados, ...lote.pesagens_balancao].some((pesagem) => pesagem.pendente),
+  );
 
   // Na aba "Geral" o botão pergunta qual documento gerar; num lote, gera direto o romaneio dele.
   const [escolhaRelatorioAberta, setEscolhaRelatorioAberta] = React.useState(false);
@@ -113,7 +121,7 @@ function NegocioDetalheCompleto({ negocioId }: { negocioId: number }) {
             <BotaoOlhoComissao visivel={comissao.visivel} onAlternar={comissao.alternar} />
             {negocio ? (
               <BotaoExcluir
-                descricao="este negócio, com todos os lotes e cabeças"
+                descricao={`este negócio, com todos os lotes e ${porCaminhao ? "caminhões" : "cabeças"}`}
                 excluir={() => deleteNegocio(negocio.negocio_id)}
                 destino="/negocios"
                 bloqueio={!sincronizado || temPendencias ? "Disponível após a sincronização" : null}
@@ -186,9 +194,18 @@ function NegocioDetalheCompleto({ negocioId }: { negocioId: number }) {
           ) : null}
 
           {/* Cabeças do filtro ativo ("Geral" = todas). Negócios "cabeca" não têm pesagem. */}
-          {porCabeca ? null : (
+          {porCabeca ? null : porCaminhao ? (
+            <ListaCaminhoes lotes={lotes} loteFiltrado={loteFiltrado} onCaminhaoClick={setCaminhaoEmEdicao} />
+          ) : (
             <ListaGados negocioId={negocio.negocio_id} lotes={lotes} loteFiltrado={loteFiltrado} editavel />
           )}
+          <CaminhaoEditDialog
+            caminhao={caminhaoEmEdicao}
+            negocio={negocio}
+            lotes={lotes}
+            onClose={() => setCaminhaoEmEdicao(null)}
+            onSaved={recarregar}
+          />
         </>
       ) : null}
 
@@ -214,7 +231,12 @@ function NegocioDetalheCompleto({ negocioId }: { negocioId: number }) {
       {/* Negócios "cabeca" não têm pesagem; sem lote não há onde registrar a cabeça. Ainda não
           sincronizado: a tela de adicionar gado é uma rota por id, que não abre offline. */}
       {negocio && sincronizado && !porCabeca && negocio.lotes.length > 0 ? (
-        <Fab icon={Plus} label="Adicionar gado" href={`/negocios/${negocio.negocio_id}/gado/novo`} stacked />
+        <Fab
+          icon={Plus}
+          label={porCaminhao ? "Adicionar caminhão" : "Adicionar gado"}
+          href={`/negocios/${negocio.negocio_id}/gado/novo`}
+          stacked
+        />
       ) : null}
     </div>
   );

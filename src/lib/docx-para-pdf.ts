@@ -237,14 +237,36 @@ function esperarImagens(raiz: HTMLElement) {
 }
 
 /**
+ * Elementos que não podem ficar no fim de uma folha: o título de uma tabela (parágrafo com
+ * texto logo antes dela, e os espaçadores entre os dois) e a primeira linha, o cabeçalho.
+ */
+function presosATabela(pagina: HTMLElement) {
+  const presos = new Set<Element>();
+  for (const p of pagina.querySelectorAll("p")) {
+    if (p.closest("td") || !p.textContent?.trim()) continue;
+    const titulo: Element[] = [p];
+    let seguinte = p.nextElementSibling;
+    while (seguinte?.tagName === "P" && !seguinte.textContent?.trim()) {
+      titulo.push(seguinte);
+      seguinte = seguinte.nextElementSibling;
+    }
+    if (seguinte?.tagName !== "TABLE") continue;
+    const linhas = seguinte.querySelectorAll("tr");
+    for (const el of linhas.length > 1 ? [...titulo, linhas[0]] : titulo) presos.add(el);
+  }
+  return presos;
+}
+
+/**
  * Onde a página pode ser cortada sem partir uma linha ao meio: o fim de cada linha de
  * tabela e de cada parágrafo (px a partir do topo da página), em ordem.
  */
 function pontosDeCorte(pagina: HTMLElement) {
   const topo = pagina.getBoundingClientRect().top;
   // Parágrafos dentro de células não contam: a célula vizinha pode ter mais linhas.
+  const presos = presosATabela(pagina);
   const elementos = Array.from(pagina.querySelectorAll("tr, p")).filter(
-    (el) => el.tagName === "TR" || !el.closest("td"),
+    (el) => !presos.has(el) && (el.tagName === "TR" || !el.closest("td")),
   );
   const fins = elementos.map((el) => Math.ceil(el.getBoundingClientRect().bottom - topo));
   return [...new Set(fins)].sort((a, b) => a - b);

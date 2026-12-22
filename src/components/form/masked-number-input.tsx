@@ -6,8 +6,8 @@ import { TintedInput } from "@/components/form/tinted-input";
 
 type MaskedNumberInputProps = {
   id: string;
-  /** "moeda" → R$ 1.234,56 · "percentual" → 12,5% (limitado a 0–100). */
-  formato: "moeda" | "percentual";
+  /** "moeda" → R$ 1.234,56 · "percentual" → 12,5% (limitado a 0–100) · "kg" → 40.000 kg. */
+  formato: "moeda" | "percentual" | "kg";
   value: number | string | null | undefined;
   /**
    * Recebe o número puro (sem máscara), ou `null` quando o campo é apagado. Não é
@@ -30,6 +30,7 @@ type MaskedNumberInputProps = {
 export const MaskedNumberInput = React.forwardRef<HTMLInputElement, MaskedNumberInputProps>(
   ({ formato, value, onValueChange, tint = "pink", placeholder, ...props }, ref) => {
     const moeda = formato === "moeda";
+    const percentual = formato === "percentual";
     return (
       <NumericFormat
         {...props}
@@ -46,9 +47,9 @@ export const MaskedNumberInput = React.forwardRef<HTMLInputElement, MaskedNumber
         fixedDecimalScale={moeda}
         allowNegative={false}
         prefix={moeda ? "R$ " : undefined}
-        suffix={moeda ? undefined : "%"}
-        isAllowed={moeda ? undefined : ({ floatValue }) => floatValue === undefined || floatValue <= 100}
-        placeholder={placeholder ?? (moeda ? "R$ 0,00" : "0%")}
+        suffix={percentual ? "%" : formato === "kg" ? " kg" : undefined}
+        isAllowed={percentual ? ({ floatValue }) => floatValue === undefined || floatValue <= 100 : undefined}
+        placeholder={placeholder ?? (moeda ? "R$ 0,00" : percentual ? "0%" : "0 kg")}
       />
     );
   },

@@ -2,11 +2,12 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { PesagemBalancao } from "@/components/pesagem/pesagem-balancao";
 import { PesagemCabecas } from "@/components/pesagem/pesagem-cabecas";
 import { useNegocioFlow } from "@/lib/flows/negocio-flow";
 import { useNegocioComPendencias } from "@/lib/flows/use-negocio-com-pendencias";
 
-/** Passo 7 (modalidades "arroba" e "kg"): pesagem das cabeças, cada uma num lote. */
+/** Passo 7: pesagem das cabeças ("arroba"/"kg") ou dos caminhões ("balancao"), cada um num lote. */
 export default function NovoNegocioGadoPage() {
   const router = useRouter();
   const { data, update } = useNegocioFlow();
@@ -29,8 +30,9 @@ export default function NovoNegocioGadoPage() {
 
   if (!data.negocioId) return null;
 
+  const Pesagem = negocio?.modalidade === "balancao" ? PesagemBalancao : PesagemCabecas;
   return (
-    <PesagemCabecas
+    <Pesagem
       negocio={negocio}
       erro={erro}
       recarregar={recarregar}

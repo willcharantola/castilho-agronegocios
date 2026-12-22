@@ -1,0 +1,27 @@
+/* A linha é um <button>: tira a aparência padrão e ocupa a largura toda. */
+.linha {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  color: var(--color-dark);
+}
+
+/* O Button base tem margin-bottom de 50%: aqui há outro botão logo abaixo ("Excluir pesagem"). */
+.dialogo form button[type="submit"] {
+  margin-bottom: 0;
+}

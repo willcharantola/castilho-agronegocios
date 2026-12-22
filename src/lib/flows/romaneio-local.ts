@@ -82,7 +82,7 @@ export async function negocioParaRomaneio(
   // Negócio criado offline: a API ainda não registrou os horários da pesagem.
   if (negocio.pendente) {
     const horarios = negocio.lotes
-      .flatMap((lote) => lote.gados.map((gado) => gado.horario_pesagem))
+      .flatMap((lote) => [...lote.gados, ...lote.pesagens_balancao].map((pesagem) => pesagem.horario_pesagem))
       .filter((h): h is string => h !== null)
       .sort();
     resultado.hora_inicio_pesagem ??= horarios[0] ?? null;

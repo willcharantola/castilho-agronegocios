@@ -16,10 +16,13 @@ import type {
   Negocio,
   NegocioDetail,
   Pecuarista,
+  PesagemBalancao,
+  PesagemBalancaoInput,
   TipoComprador,
   UpdateLoteInput,
 } from "@/lib/api/types";
 import type { RegistroPendente } from "./db";
+import { agregarLotesBalancao, calcularLoteBalancao, pesoLiquido } from "@/lib/balancao";
 import { estimarGado, estimarImpostos } from "@/lib/calculo-gado";
 import { idTemporario, idTemporarioFazendaAninhada, usePendentes, type RegistroSalvo } from "./fila";
 
@@ -208,7 +211,8 @@ export function loteDePendente(r: RegistroSalvo): ComPendencia<LoteDetail> {
   const p = r.payload as unknown as CreateLoteInput;
   const e = r.exibicao as ExibicaoLote;
   const porCabeca = e.modalidade === "cabeca";
-  const qtd = porCabeca ? (p.qtd_animais ?? 0) : 0;
+  const porCaminhao = e.modalidade === "balancao";
+  const qtd = porCabeca || porCaminhao ? (p.qtd_animais ?? 0) : 0;
   return {
     lote_id: idTemporario(r),
     negocio_id: e.negocio_id,
@@ -217,7 +221,7 @@ export function loteDePendente(r: RegistroSalvo): ComPendencia<LoteDetail> {
     tipo_lote: p.tipo_lote,
     valor_unidade: p.valor_unidade ?? 0,
     genero: p.genero,
-    rendimento_carcaca: e.modalidade === "arroba" ? (p.rendimento_carcaca ?? 100) : 100,
+    rendimento_carcaca: e.modalidade === "arroba" || porCaminhao ? (p.rendimento_carcaca ?? 100) : 100,
     media_carimbo: p.media_carimbo || null,
     ano_carimbo: p.ano_carimbo || null,
     qtd_animais: qtd,
@@ -226,6 +230,7 @@ export function loteDePendente(r: RegistroSalvo): ComPendencia<LoteDetail> {
     valor_medio_cabeca_lote: null,
     ...SEM_PESOS,
     gados: [],
+    pesagens_balancao: [],
     pendente: info(r),
   };
 }
@@ -255,6 +260,27 @@ export function gadoDePendente(r: RegistroSalvo): ComPendencia<Gado> {
     peso_calculo: e.peso_calculo,
     peso_arroba: e.peso_arroba,
     valor_total: e.valor_total,
+    pendente: info(r),
+  };
+}
+
+/** Negócio e lote do caminhão como aparecem na tela, guardados ao enfileirar. */
+export type ExibicaoPesagemBalancao = { negocio_id: number; lote_id: number };
+
+export function pesagemBalancaoDePendente(r: RegistroSalvo): ComPendencia<PesagemBalancao> {
+  const p = r.payload as unknown as PesagemBalancaoInput;
+  return {
+    pesagem_balancao_id: idTemporario(r),
+    lote_id: (r.exibicao as ExibicaoPesagemBalancao).lote_id,
+    placa: p.placa,
+    numero_ticket: p.numero_ticket,
+    qtd_animais: p.qtd_animais,
+    peso_bruto: p.peso_bruto,
+    peso_tara: p.peso_tara,
+    peso_liquido: pesoLiquido(p.peso_bruto, p.peso_tara),
+    // Mesmo formato das colunas TIME vindas da API, para `formatHora`.
+    horario_pesagem: `1970-01-01T${p.horario_pesagem}.000Z`,
+    data_pesagem: p.data_pesagem,
     pendente: info(r),
   };
 }
@@ -304,6 +330,7 @@ export type PendenciasNegocio = {
   /** lote_id (como na tela) dos lotes excluídos offline. */
   exclusoes: Set<number>;
   gados: ComPendencia<Gado>[];
+  caminhoes: ComPendencia<PesagemBalancao>[];
 };
 
 export function usePendenciasNegocio(negocioId: number | null | undefined): PendenciasNegocio {
@@ -311,6 +338,7 @@ export function usePendenciasNegocio(negocioId: number | null | undefined): Pend
   const alteracoes = usePendentes("lote_atualizacao");
   const exclusoes = usePendentes("lote_exclusao");
   const gados = usePendentes("gado");
+  const caminhoes = usePendentes("pesagem_balancao");
   return useMemo(() => {
     const doNegocio = (r: RegistroSalvo) =>
       (r.exibicao as { negocio_id?: number } | undefined)?.negocio_id === negocioId;
@@ -329,8 +357,9 @@ export function usePendenciasNegocio(negocioId: number | null | undefined): Pend
       alteracoes: mapaAlteracoes,
       exclusoes: new Set(exclusoes.filter(doNegocio).map(loteDe)),
       gados: gados.filter(doNegocio).map(gadoDePendente),
+      caminhoes: caminhoes.filter(doNegocio).map(pesagemBalancaoDePendente),
     };
-  }, [lotes, alteracoes, exclusoes, gados, negocioId]);
+  }, [lotes, alteracoes, exclusoes, gados, caminhoes, negocioId]);
 }
 
 /** Estimativa local (só para exibir pendências) dos agregados de peso de um conjunto de cabeças. */
@@ -354,7 +383,12 @@ function estimarPesos(gados: Gado[]): AgregadosPeso {
   };
 }
 
-export type LoteComPendencia = ComPendencia<Omit<LoteDetail, "gados"> & { gados: ComPendencia<Gado>[] }>;
+export type LoteComPendencia = ComPendencia<
+  Omit<LoteDetail, "gados" | "pesagens_balancao"> & {
+    gados: ComPendencia<Gado>[];
+    pesagens_balancao: ComPendencia<PesagemBalancao>[];
+  }
+>;
 export type NegocioComPendencias = Omit<NegocioDetail, "lotes"> & {
   lotes: LoteComPendencia[];
   pendente?: InfoPendente;
@@ -369,8 +403,9 @@ export function comPendencias(
   negocio: NegocioDetail & { pendente?: InfoPendente },
   pendencias: PendenciasNegocio
 ): NegocioComPendencias {
-  const { lotes, alteracoes, exclusoes, gados } = pendencias;
-  if (lotes.length + alteracoes.size + exclusoes.size + gados.length === 0) return negocio;
+  const { lotes, alteracoes, exclusoes, gados, caminhoes } = pendencias;
+  if (lotes.length + alteracoes.size + exclusoes.size + gados.length + caminhoes.length === 0) return negocio;
+  const porCaminhao = negocio.modalidade === "balancao";
 
   const porCabeca = negocio.modalidade === "cabeca";
   const todosLotes: LoteComPendencia[] = [...(negocio.lotes as LoteComPendencia[]), ...lotes]
@@ -379,8 +414,17 @@ export function comPendencias(
       const alteracao = alteracoes.get(lote.lote_id);
       const novosGados = gados.filter((g) => g.lote_id === lote.lote_id);
       // Lote ainda na fila: sem valor calculado pela API, estimado aqui.
-      if (!alteracao && novosGados.length === 0 && !lote.pendente) return lote;
+      const novosCaminhoes = caminhoes.filter((c) => c.lote_id === lote.lote_id);
+      if (!alteracao && novosGados.length + novosCaminhoes.length === 0 && !lote.pendente) return lote;
       const atualizado = { ...lote, ...alteracao?.campos };
+      if (porCaminhao) {
+        const comCaminhoes = {
+          ...atualizado,
+          pesagens_balancao: [...lote.pesagens_balancao, ...novosCaminhoes],
+          pendente: lote.pendente ?? alteracao?.pendente ?? novosCaminhoes[0]?.pendente,
+        };
+        return { ...comCaminhoes, ...calcularLoteBalancao(comCaminhoes) };
+      }
       // Preço ou rendimento alterados offline: as cabeças já gravadas são estimadas de novo.
       const mudouCalculo =
         alteracao !== undefined &&
@@ -411,7 +455,11 @@ export function comPendencias(
   const valorTotal = todosLotes.reduce((soma, l) => soma + l.valor_total_lote, 0);
   return {
     ...negocio,
-    ...(porCabeca ? {} : estimarPesos(todosLotes.flatMap((l) => l.gados))),
+    ...(porCabeca
+      ? {}
+      : porCaminhao
+        ? agregarLotesBalancao(todosLotes)
+        : estimarPesos(todosLotes.flatMap((l) => l.gados))),
     lotes: todosLotes,
     qtd_animais: qtd,
     valor_total_bruto: valorTotal,

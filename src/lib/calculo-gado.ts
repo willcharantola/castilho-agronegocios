@@ -34,6 +34,9 @@ export function estimarValoresGado(
         pesoArroba: pesoTotal / kgPorArroba(modalidade, tipoGado),
         valorTotal: pesoTotal * valorUnidade,
       };
+    case "balancao":
+      // Sem peso por animal: o cálculo é por lote (lib/balancao).
+      return { pesoCalculo: 0, pesoArroba: 0, valorTotal: 0 };
     case "cabeca":
       return { pesoCalculo: 0, pesoArroba: 0, valorTotal: valorUnidade };
   }

@@ -11,6 +11,7 @@ import {
 } from "@/lib/format";
 import type { Fazenda, Gado, Lote, NegocioDetail } from "@/lib/api/types";
 import { TIPO_COMPRADOR_LABELS } from "@/lib/labels";
+import { pesoDeCarcaca } from "@/lib/balancao";
 import { centavos, estimarImpostos } from "@/lib/calculo-gado";
 import { docxParaPdf } from "@/lib/docx-para-pdf";
 import { formatarDataNegocio, formatarDataPesagem } from "@/lib/datas";
@@ -53,6 +54,15 @@ const TEMPLATE_URL_FECHAMENTO = "/templates/fechamento-negociacao.docx";
 
 /** Documento gerado pelo botão "Gerar relatório". */
 export type TipoRelatorio = "romaneio" | "fechamento";
+
+/**
+ * Romaneio do balanção: o cabeçalho do modelo 1 e, no lugar das cabeças, uma linha por
+ * caminhão — {{#caminhoes}}{{lote}} {{placa}} {{cabecas}} {{peso-bruto}} {{peso-tara}}
+ * {{peso-liquido}} {{data-pesagem}} {{hora-pesagem}}{{/caminhoes}} — e os totais por lote —
+ * {{#lotes}}{{nome-lote}} {{quantidade-lote}} {{peso-vivo}} {{rend-carcaca}} {{peso-carcaca}}
+ * {{arrobas}} {{valor-unidade}} {{valor-lote}}{{/lotes}}.
+ */
+const TEMPLATE_URL_BALANCAO = "/templates/modelo-romaneio-balancao.docx";
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
@@ -101,7 +111,7 @@ export function negocioDoLote(negocio: NegocioDetail, loteId: number): NegocioDe
   const lote = negocio.lotes.find((l) => l.lote_id === loteId);
   if (!lote) return null;
   const bruto = centavos(lote.valor_total_lote);
-  const horarios = lote.gados
+  const horarios = [...lote.gados, ...lote.pesagens_balancao]
     .map((g) => g.horario_pesagem)
     .filter((h): h is string => h !== null)
     .sort();
@@ -212,6 +222,37 @@ export function montarDadosFechamento(negocio: NegocioDetail, fazenda: Fazenda |
   };
 }
 
+export function montarDadosBalancao(negocio: NegocioDetail, fazenda: Fazenda | undefined): DadosDocumento {
+  const lotes = [...negocio.lotes].sort((a, b) => ordemDeCadastro(a.lote_id) - ordemDeCadastro(b.lote_id));
+  return {
+    ...montarDadosCabecalho(negocio, fazenda),
+    caminhoes: lotes.flatMap((lote) =>
+      [...lote.pesagens_balancao]
+        .sort((a, b) => ordemDeCadastro(a.pesagem_balancao_id) - ordemDeCadastro(b.pesagem_balancao_id))
+        .map((c) => ({
+          lote: lote.nome_lote,
+          placa: c.placa ?? "",
+          cabecas: c.qtd_animais === null ? "" : String(c.qtd_animais),
+          "peso-bruto": formatNumber(c.peso_bruto),
+          "peso-tara": formatNumber(c.peso_tara),
+          "peso-liquido": formatNumber(c.peso_liquido),
+          "data-pesagem": formatarDataPesagem(c.data_pesagem),
+          "hora-pesagem": formatHora(c.horario_pesagem),
+        })),
+    ),
+    lotes: lotes.map((lote) => ({
+      "nome-lote": lote.nome_lote,
+      "quantidade-lote": String(lote.qtd_animais),
+      "peso-vivo": campo(lote.peso_total_quilos, (v) => formatNumber(v)),
+      "rend-carcaca": formatPercent(lote.rendimento_carcaca),
+      "peso-carcaca": campo(pesoDeCarcaca(lote.peso_total_arroba), (v) => formatNumber(v)),
+      arrobas: campo(lote.peso_total_arroba, (v) => formatNumber(v)),
+      "valor-unidade": formatCurrency(lote.valor_unidade),
+      "valor-lote": formatCurrency(lote.valor_total_lote),
+    })),
+  };
+}
+
 /** "Fazenda São João" → "fazenda-sao-joao", seguro para nome de arquivo. */
 function sanitizarNomeArquivo(texto: string) {
   return (
@@ -249,7 +290,8 @@ function renderizar(template: ArrayBuffer, dados: DadosDocumento) {
  * tudo num .zip (PizZip, o mesmo usado para ler o modelo). Não baixa nem compartilha: a
  * tela entrega o resultado (useEntregarRelatorio). Com `loteId`, só aquele lote entra no
  * romaneio (ver negocioDoLote). Com `tipo: "fechamento"`, gera o fechamento de negociação
- * (lotes e quantidades em vez das cabeças) no lugar do romaneio.
+ * (lotes e quantidades em vez das cabeças) no lugar do romaneio. Negócios "balancao" usam o
+ * próprio modelo de romaneio (caminhões em vez das cabeças).
  */
 export async function gerarRomaneios(
   negocios: NegocioDetail[],
@@ -257,8 +299,18 @@ export async function gerarRomaneios(
   opcoes?: { loteId?: number; tipo?: TipoRelatorio },
 ): Promise<ResultadoRomaneios> {
   const fechamento = opcoes?.tipo === "fechamento";
-  const modelo = await baixarTemplate(fechamento ? TEMPLATE_URL_FECHAMENTO : TEMPLATE_URL_MODELO1);
-  const montarDados = fechamento ? montarDadosFechamento : montarDadosModelo1;
+  // Vários negócios podem misturar modalidades: o modelo é escolhido (e baixado uma vez) por negócio.
+  const modelos = new Map<string, Promise<ArrayBuffer>>();
+  function modeloDe(negocio: NegocioDetail) {
+    const [url, montarDados] = fechamento
+      ? ([TEMPLATE_URL_FECHAMENTO, montarDadosFechamento] as const)
+      : negocio.modalidade === "balancao"
+        ? ([TEMPLATE_URL_BALANCAO, montarDadosBalancao] as const)
+        : ([TEMPLATE_URL_MODELO1, montarDadosModelo1] as const);
+    const template = modelos.get(url) ?? baixarTemplate(url);
+    modelos.set(url, template);
+    return { template, montarDados };
+  }
   const prefixo = fechamento ? "fechamento" : "romaneio";
 
   const arquivos: ArquivoGerado[] = [];
@@ -280,7 +332,8 @@ export async function gerarRomaneios(
     const lote = opcoes?.loteId !== undefined ? `-${sanitizarNomeArquivo(negocio.lotes[0].nome_lote)}` : "";
     const base = `${sanitizarNomeArquivo(nomeFazenda(negocio, fazenda))}${lote}-${negocio.data_negocio.slice(0, 10)}`;
 
-    const { pdf, folhas } = await docxParaPdf(renderizar(modelo, montarDados(negocio, fazenda)));
+    const { template, montarDados } = modeloDe(negocio);
+    const { pdf, folhas } = await docxParaPdf(renderizar(await template, montarDados(negocio, fazenda)));
     arquivos.push({ nome: nomeUnico(`${prefixo}-${base}.pdf`), blob: pdf, folhas });
   }
 

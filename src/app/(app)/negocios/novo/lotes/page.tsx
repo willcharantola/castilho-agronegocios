@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import styles from "./page.module.css";
 
 /**
- * Passo 6 (modalidades "arroba" e "kg"): lotes do negócio. "Próximo" (pesagem) só
+ * Passo 6 (modalidades "arroba", "kg" e "balancao"): lotes do negócio. "Próximo" (pesagem) só
  * habilita com pelo menos um lote.
  */
 export default function NovoNegocioLotesPage() {
