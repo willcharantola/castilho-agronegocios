@@ -54,6 +54,9 @@ export function ListaCaminhoes({
               <span className={cn(listaStyles.gadoInfo, styles.info)}>
                 <span className={listaStyles.gadoName}>{nome}</span>
                 <span className={listaStyles.gadoMeta}>Lote: {lote.nome_lote}</span>
+                {caminhao.numero_ticket && caminhao.numero_ticket !== "-" ? (
+                  <span className={listaStyles.gadoMeta}>Nº da pesagem: {caminhao.numero_ticket}</span>
+                ) : null}
                 <span className={listaStyles.gadoMeta}>Cabeças: {caminhao.qtd_animais ?? "—"}</span>
                 <span className={listaStyles.gadoMeta}>Bruto: {formatNumber(caminhao.peso_bruto)} kg</span>
                 <span className={listaStyles.gadoMeta}>Tara: {formatNumber(caminhao.peso_tara)} kg</span>
