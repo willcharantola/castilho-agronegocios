@@ -228,8 +228,17 @@ function NegocioDetalheCompleto({ negocioId }: { negocioId: number }) {
         </div>
       </Dialog>
 
-      {/* Negócios "cabeca" não têm pesagem; sem lote não há onde registrar a cabeça. Ainda não
-          sincronizado: a tela de adicionar gado é uma rota por id, que não abre offline. */}
+      {/* Segundo botão: sem lote (cadastro interrompido antes dos lotes, por quem quer que o
+          tenha começado), leva aos lotes do negócio; com lote, à pesagem ("cabeca" não tem).
+          Ainda não sincronizado: essas telas são rotas por id, que não abrem offline. */}
+      {negocio && sincronizado && negocio.lotes.length === 0 ? (
+        <Fab
+          icon={Plus}
+          label={porCabeca ? "Informar lote único" : "Adicionar lote"}
+          href={`/negocios/${negocio.negocio_id}/lotes`}
+          stacked
+        />
+      ) : null}
       {negocio && sincronizado && !porCabeca && negocio.lotes.length > 0 ? (
         <Fab
           icon={Plus}
