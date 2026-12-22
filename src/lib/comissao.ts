@@ -4,7 +4,7 @@
  * Sem imports, para os testes rodarem direto no Node (comissao.test.mjs).
  *
  * `porcentagem_comissao` guarda:
- * - "por_arroba": gado Gordo em "arroba" ou "kg" — R$ por arroba de peso vivo;
+ * - "por_arroba": gado Gordo em "arroba", "kg" ou "balancao" — R$ por arroba de peso vivo;
  * - "percentual": demais casos (Gordo por cabeça e Reposição) — % do valor total.
  */
 export type ModoComissao = "por_arroba" | "percentual";
@@ -12,7 +12,7 @@ export type ModoComissao = "por_arroba" | "percentual";
 const KG_POR_ARROBA = 15;
 
 export function modoComissao(tipoGado: string, modalidade: string): ModoComissao {
-  return tipoGado === "Gordo" && (modalidade === "arroba" || modalidade === "kg") ? "por_arroba" : "percentual";
+  return tipoGado === "Gordo" && ["arroba", "kg", "balancao"].includes(modalidade) ? "por_arroba" : "percentual";
 }
 
 /** R$ com 2 casas, ROUND_HALF_UP (toPrecision tira o ruído do ponto flutuante: 5,005 → 5,01). */

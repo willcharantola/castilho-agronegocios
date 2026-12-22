@@ -17,11 +17,22 @@ import type { CreateLoteInput, Genero, Lote, Modalidade, TipoLote } from "@/lib/
 const OPCOES_TIPO_LOTE = opcoesDeLabels(TIPO_LOTE_LABELS);
 const OPCOES_GENERO = opcoesDeLabels(GENERO_LABELS);
 
+/** Quantidade enviada ao criar um lote do balanção, antes de qualquer caminhão. Não é exibida. */
+const QTD_PROVISORIA_BALANCAO = 1;
+
 const vazioParaUndefined = (v: unknown) => (v === "" || v === null || Number.isNaN(v) ? undefined : v);
 
-/** Campos por modalidade: nome só com pesagem, rendimento só em "arroba", quantidade só em "cabeca". */
+function camposDaModalidade(modalidade: Modalidade) {
+  return {
+    comRendimento: modalidade === "arroba" || modalidade === "balancao",
+    comQuantidade: modalidade === "cabeca",
+  };
+}
+
+/** Campos por modalidade: nome só com pesagem, rendimento em "arroba" e "balancao", quantidade só em "cabeca" (no balanção vem dos caminhões). */
 function criarSchema(modalidade: Modalidade, nomesExistentes: string[]) {
   const comPesagem = modalidade !== "cabeca";
+  const { comRendimento, comQuantidade } = camposDaModalidade(modalidade);
   return z
     .object({
       nome_lote: z.string().trim().max(30, "Máximo de 30 caracteres.").optional(),
@@ -66,10 +77,10 @@ function criarSchema(modalidade: Modalidade, nomesExistentes: string[]) {
           ctx.addIssue({ code: "custom", path: ["nome_lote"], message: "Já existe um lote com esse nome." });
         }
       }
-      if (modalidade === "arroba" && v.rendimento_carcaca === undefined) {
+      if (comRendimento && v.rendimento_carcaca === undefined) {
         ctx.addIssue({ code: "custom", path: ["rendimento_carcaca"], message: "Informe o rendimento." });
       }
-      if (modalidade === "cabeca" && v.qtd_animais === undefined) {
+      if (comQuantidade && v.qtd_animais === undefined) {
         ctx.addIssue({ code: "custom", path: ["qtd_animais"], message: "Informe a quantidade de animais." });
       }
     });
@@ -77,7 +88,7 @@ function criarSchema(modalidade: Modalidade, nomesExistentes: string[]) {
 type FormSchema = ReturnType<typeof criarSchema>;
 
 /**
- * Formulário do lote. Em "arroba"/"kg" é usado no modal "Adicionar lote" e na edição (com
+ * Formulário do lote. Em "arroba"/"kg"/"balancao" é usado no modal "Adicionar lote" e na edição (com
  * "Excluir lote"); em "cabeca" é o formulário único do "Lote único" (sem nome nem
  * rendimento, com a quantidade de animais). O preço por unidade é de cada lote.
  */
@@ -128,12 +139,14 @@ export function LoteForm({
           genero: lote.genero,
           media_carimbo: lote.media_carimbo ?? "",
           ano_carimbo: lote.ano_carimbo ?? "",
-          qtd_animais: modalidade === "cabeca" && lote.qtd_animais > 0 ? lote.qtd_animais : undefined,
+          qtd_animais:
+            camposDaModalidade(modalidade).comQuantidade && lote.qtd_animais > 0 ? lote.qtd_animais : undefined,
         }
       : { media_carimbo: "", ano_carimbo: "" },
   });
 
   const porCabeca = modalidade === "cabeca";
+  const { comRendimento, comQuantidade } = camposDaModalidade(modalidade);
   const qtd = Number(useWatch({ control, name: "qtd_animais" })) || 0;
   const valorUnidade = Number(useWatch({ control, name: "valor_unidade" })) || 0;
 
@@ -143,8 +156,12 @@ export function LoteForm({
     setErro(null);
     try {
       await onSubmit({
-        ...(porCabeca ? { qtd_animais: v.qtd_animais } : { nome_lote: v.nome_lote }),
-        ...(modalidade === "arroba" ? { rendimento_carcaca: v.rendimento_carcaca } : {}),
+        ...(porCabeca ? {} : { nome_lote: v.nome_lote }),
+        ...(comQuantidade ? { qtd_animais: v.qtd_animais } : {}),
+        // Balanção: a API exige a quantidade ao criar; o front a troca pela soma das cabeças
+        // dos caminhões a cada pesagem (operacoes-lote).
+        ...(modalidade === "balancao" && !lote ? { qtd_animais: QTD_PROVISORIA_BALANCAO } : {}),
+        ...(comRendimento ? { rendimento_carcaca: v.rendimento_carcaca } : {}),
         valor_unidade: v.valor_unidade,
         tipo_lote: v.tipo_lote as TipoLote,
         genero: v.genero as Genero,
@@ -206,7 +223,7 @@ export function LoteForm({
         </Field>
 
         <div className="form-row">
-          {modalidade === "arroba" ? (
+          {comRendimento ? (
             <Field
               label="Rendimento de carcaça (%)"
               htmlFor={id("rendimento_carcaca")}
@@ -230,7 +247,7 @@ export function LoteForm({
             </Field>
           ) : null}
 
-          {porCabeca ? (
+          {comQuantidade ? (
             <Field label="Quantidade de animais" htmlFor={id("qtd_animais")} error={errors.qtd_animais?.message}>
               <TintedInput
                 id={id("qtd_animais")}

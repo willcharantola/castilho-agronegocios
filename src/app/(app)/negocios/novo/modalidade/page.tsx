@@ -3,7 +3,7 @@
 import { formatFazenda } from "@/lib/format";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Beef, Check, Scale, Warehouse, Weight, type LucideIcon } from "lucide-react";
+import { Beef, Check, Scale, Truck, Warehouse, Weight, type LucideIcon } from "lucide-react";
 import { BackLink } from "@/components/back-link";
 import { ProgressSteps } from "@/components/progress-steps";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ const OPCOES: { modalidade: Modalidade; icon: LucideIcon; descricao: string }[] 
   { modalidade: "arroba", icon: Scale, descricao: "Pesagem individual, valor por arroba (com rendimento de carcaça)." },
   { modalidade: "kg", icon: Weight, descricao: "Pesagem individual, valor por quilo." },
   { modalidade: "cabeca", icon: Beef, descricao: "Sem pesagem: informe só a quantidade de cabeças e o valor por cabeça." },
+  { modalidade: "balancao", icon: Truck, descricao: "Pesagem por caminhão (bruto − tara), valor por arroba." },
 ];
 
 export default function NovoNegocioModalidadePage() {

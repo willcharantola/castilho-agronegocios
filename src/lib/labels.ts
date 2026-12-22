@@ -4,6 +4,7 @@ export const MODALIDADE_LABELS: Record<Modalidade, string> = {
   arroba: "Por @/RC",
   cabeca: "Por Cabeça",
   kg: "Por Kg",
+  balancao: "Balanção",
 };
 
 /** Rótulo do valor da unidade do negócio, conforme a modalidade. */
@@ -11,6 +12,7 @@ export const VALOR_UNIDADE_LABELS: Record<Modalidade, string> = {
   arroba: "Valor por arroba",
   kg: "Valor por kg",
   cabeca: "Valor por cabeça",
+  balancao: "Valor por arroba (R$/@)",
 };
 
 /** Rótulo discreto que distingue a origem do comprador. */

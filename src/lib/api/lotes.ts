@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api-client";
 import { normalizeGado } from "@/lib/api/gados";
+import { normalizePesagemBalancao } from "@/lib/api/pesagens-balancao";
 import type {
   AgregadosPeso,
   CreateLoteInput,
@@ -42,7 +43,12 @@ export function normalizeLote(raw: Lote): Lote {
 }
 
 export function normalizeLoteDetail(raw: LoteDetail): LoteDetail {
-  return { ...normalizeLote(raw), gados: (raw.gados ?? []).map(normalizeGado) };
+  return {
+    ...normalizeLote(raw),
+    gados: (raw.gados ?? []).map(normalizeGado),
+    // Ausente em leituras guardadas no aparelho antes do balanção.
+    pesagens_balancao: (raw.pesagens_balancao ?? []).map(normalizePesagemBalancao),
+  };
 }
 
 export async function createLote(negocioId: number | string, input: CreateLoteInput & OrigemOffline) {

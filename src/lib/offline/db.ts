@@ -10,6 +10,7 @@ import Dexie, { type Table } from "dexie";
  * - `lote` / `lote_atualizacao` / `lote_exclusao`: POST /negocios/:id/lotes, PATCH e DELETE
  *   /lotes/:id. Negócio → lotes → gados: o lote referencia o negócio e o gado, o lote. A
  *   exclusão vai depois dos gados (só é permitida em lote sem cabeças).
+ * - `pesagem_balancao`: POST /lotes/:id/pesagens-balancao (caminhão do balanção), depois do lote.
  * - `conclusao`: PATCH /negocios/:id/concluir feito offline (hora_fim_pesagem do aparelho).
  */
 export const ORDEM_SINCRONIZACAO = [
@@ -21,6 +22,7 @@ export const ORDEM_SINCRONIZACAO = [
   "lote",
   "lote_atualizacao",
   "gado",
+  "pesagem_balancao",
   "lote_exclusao",
   "conclusao",
 ] as const;

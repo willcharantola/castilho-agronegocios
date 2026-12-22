@@ -16,6 +16,68 @@ import { cn } from "@/lib/utils";
 import type { Gado } from "@/lib/api/types";
 import styles from "./pesagem-cabecas.module.css";
 
+/** Telas de pesagem (cabeças e balanção) recebem as mesmas propriedades. */
+export type PesagemProps = {
+  negocio: NegocioComPendencias | null;
+  erro: string | null;
+  recarregar: () => Promise<void>;
+  voltar: { href: string; label?: string };
+  /** Nomes de reserva enquanto a API não devolve a fazenda/comprador do negócio. */
+  fazendaNome?: string;
+  compradorNome?: string;
+  /** Último lote usado: fica pré-selecionado na próxima cabeça. */
+  ultimoLoteId: number | null;
+  onLoteUsado: (loteId: number) => void;
+  /** Botão abaixo das cabeças (ex.: "Revisar e concluir", "Voltar ao negócio"). */
+  acao: { label: string; onClick: () => void };
+};
+
+/** Quadro verde no topo da pesagem: fazenda, partes, modalidade, lotes e valor bruto. */
+export function ResumoPesagem({
+  negocio,
+  fazendaNome,
+  compradorNome,
+  contagem,
+}: {
+  negocio: NegocioComPendencias;
+  fazendaNome?: string;
+  compradorNome?: string;
+  contagem: { label: string; valor: number };
+}) {
+  return (
+    <div className={cn(styles.summary, "glass-dark")}>
+      <div className="card-header">
+        <span className="card-icon-on-dark">
+          <Warehouse size={18} />
+        </span>
+        <div>
+          <p className={styles.summaryFarm}>{formatFazenda(negocio.fazenda?.nome_fazenda ?? fazendaNome ?? "")}</p>
+          <p className="card-meta-on-dark">Pecuarista: {negocio.pecuarista.nome_pecuarista}</p>
+          <p className="card-meta-on-dark">Comprador: {negocio.comprador?.nome ?? compradorNome ?? "—"}</p>
+        </div>
+      </div>
+      <div className={styles.summaryStats}>
+        <div>
+          <p className={styles.summaryStatLabel}>Modalidade</p>
+          <p className={styles.summaryStatValue}>{MODALIDADE_LABELS[negocio.modalidade]}</p>
+        </div>
+        <div>
+          <p className={styles.summaryStatLabel}>Lotes</p>
+          <p className={styles.summaryStatValue}>{negocio.lotes.length}</p>
+        </div>
+      </div>
+      <div className={styles.summaryFooter}>
+        <span>
+          {contagem.label}: <b>{contagem.valor}</b>
+        </span>
+        <span>
+          Valor bruto: <b>{negocio.valor_total_bruto !== null ? formatCurrency(negocio.valor_total_bruto) : "—"}</b>
+        </span>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Tela de pesagem (modalidades "arroba" e "kg"): resumo do negócio, formulário de cadastro em
  * sequência (o peso é limpo e o lote continua escolhido) e as cabeças já cadastradas, que abrem
@@ -31,20 +93,7 @@ export function PesagemCabecas({
   ultimoLoteId,
   onLoteUsado,
   acao,
-}: {
-  negocio: NegocioComPendencias | null;
-  erro: string | null;
-  recarregar: () => Promise<void>;
-  voltar: { href: string; label?: string };
-  /** Nomes de reserva enquanto a API não devolve a fazenda/comprador do negócio. */
-  fazendaNome?: string;
-  compradorNome?: string;
-  /** Último lote usado: fica pré-selecionado na próxima cabeça. */
-  ultimoLoteId: number | null;
-  onLoteUsado: (loteId: number) => void;
-  /** Botão abaixo das cabeças (ex.: "Revisar e concluir", "Voltar ao negócio"). */
-  acao: { label: string; onClick: () => void };
-}) {
+}: PesagemProps) {
   const [gadoEmEdicao, setGadoEmEdicao] = React.useState<Gado | null>(null);
   // Filtro das cabeças cadastradas: 0 = "Geral", i = i-ésimo lote (como no detalhe do negócio).
   const [filtro, setFiltro] = React.useState(0);
@@ -95,36 +144,12 @@ export function PesagemCabecas({
       {erro && !negocio ? <div className="state-box state-error glass-panel">{erro}</div> : null}
 
       {negocio ? (
-        <div className={cn(styles.summary, "glass-dark")}>
-          <div className="card-header">
-            <span className="card-icon-on-dark">
-              <Warehouse size={18} />
-            </span>
-            <div>
-              <p className={styles.summaryFarm}>{formatFazenda(negocio.fazenda?.nome_fazenda ?? fazendaNome ?? "")}</p>
-              <p className="card-meta-on-dark">Pecuarista: {negocio.pecuarista.nome_pecuarista}</p>
-              <p className="card-meta-on-dark">Comprador: {negocio.comprador?.nome ?? compradorNome ?? "—"}</p>
-            </div>
-          </div>
-          <div className={styles.summaryStats}>
-            <div>
-              <p className={styles.summaryStatLabel}>Modalidade</p>
-              <p className={styles.summaryStatValue}>{MODALIDADE_LABELS[negocio.modalidade]}</p>
-            </div>
-            <div>
-              <p className={styles.summaryStatLabel}>Lotes</p>
-              <p className={styles.summaryStatValue}>{negocio.lotes.length}</p>
-            </div>
-          </div>
-          <div className={styles.summaryFooter}>
-            <span>
-              Cabeças: <b>{cabecas.length}</b>
-            </span>
-            <span>
-              Valor bruto: <b>{negocio.valor_total_bruto !== null ? formatCurrency(negocio.valor_total_bruto) : "—"}</b>
-            </span>
-          </div>
-        </div>
+        <ResumoPesagem
+          negocio={negocio}
+          fazendaNome={fazendaNome}
+          compradorNome={compradorNome}
+          contagem={{ label: "Cabeças", valor: cabecas.length }}
+        />
       ) : null}
 
       {negocio && negocio.lotes.length > 0 && negocio.modalidade !== "cabeca" ? (

@@ -22,6 +22,7 @@ const NOME_ENTIDADE: Record<EntidadeOffline, string> = {
   lote: "Lote",
   lote_atualizacao: "Alteração de lote",
   gado: "Gado",
+  pesagem_balancao: "Caminhão",
   lote_exclusao: "Exclusão de lote",
   conclusao: "Conclusão de negócio",
 };
@@ -35,6 +36,9 @@ function descrever(r: RegistroSalvo): string {
     (p.nome_empresa as string | undefined) ??
     (p.nome_lote as string | undefined) ??
     (r.entidade === "gado" && typeof p.peso_total === "number" ? `${p.peso_total} kg` : undefined) ??
+    (r.entidade === "pesagem_balancao"
+      ? `${p.placa ?? "sem placa"} · ${Number(p.peso_bruto) - Number(p.peso_tara)} kg`
+      : undefined) ??
     (r.entidade === "negocio"
       ? `${formatFazenda(e.fazendaNome as string)} · ${formatarDataNegocio(p.data_negocio as string)}`
       : undefined);

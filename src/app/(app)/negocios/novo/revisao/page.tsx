@@ -6,6 +6,8 @@ import { BackLink } from "@/components/back-link";
 import { GadoEditDialog } from "@/components/gado-edit-dialog";
 import { ListaGados } from "@/components/lista-gados";
 import { NegocioCarrossel } from "@/components/negocio-carrossel";
+import { CaminhaoEditDialog } from "@/components/pesagem/caminhao-form";
+import { ListaCaminhoes } from "@/components/pesagem/lista-caminhoes";
 import { ProgressSteps } from "@/components/progress-steps";
 import { Button } from "@/components/ui/button";
 import { concluirNegocio } from "@/lib/api/negocios";
@@ -15,7 +17,7 @@ import { enviarOuEnfileirar, referencia } from "@/lib/offline/fila";
 import { useIsAdmin } from "@/lib/permissoes";
 import { horaLocalAtual, mensagemDeErro } from "@/lib/offline/rede";
 import { cn } from "@/lib/utils";
-import type { Gado } from "@/lib/api/types";
+import type { Gado, PesagemBalancao } from "@/lib/api/types";
 import styles from "./page.module.css";
 
 /** Passo 8: revisão (dados com filtro Geral/lotes, cabeças) e conclusão do negócio. */
@@ -42,6 +44,9 @@ export default function NovoNegocioRevisaoPage() {
   }, [idReal, update]);
 
   const porCabeca = negocio?.modalidade === "cabeca";
+  const porCaminhao = negocio?.modalidade === "balancao";
+  // Caminhão aberto no modal de edição (modalidade "balancao").
+  const [caminhaoEmEdicao, setCaminhaoEmEdicao] = React.useState<PesagemBalancao | null>(null);
   const voltar = porCabeca ? "/negocios/novo/lote-unico" : "/negocios/novo/gado";
   // "arroba"/"kg" exigem pelo menos um lote; "cabeca", o lote único.
   const semLote = negocio !== null && negocio.lotes.length === 0;
@@ -62,7 +67,7 @@ export default function NovoNegocioRevisaoPage() {
           "conclusao",
           await referencia("negocio", negocioId),
           (payload) => concluirNegocio(payload.negocio_id as number),
-          { extrasFila: { hora_fim_pesagem: horaLocalAtual() } }
+          { extrasFila: { hora_fim_pesagem: horaLocalAtual() } },
         );
         sincronizado = envio.sincronizado;
       } else {
@@ -102,7 +107,9 @@ export default function NovoNegocioRevisaoPage() {
             cabecasNoQuadro={false}
           />
           {/* Cabeças como em /negocios/[id], depois dos dados; "cabeca" não tem pesagem. */}
-          {porCabeca || lotes.length === 0 ? null : (
+          {porCabeca || lotes.length === 0 ? null : porCaminhao ? (
+            <ListaCaminhoes lotes={lotes} loteFiltrado={loteFiltrado} onCaminhaoClick={setCaminhaoEmEdicao} />
+          ) : (
             <ListaGados
               negocioId={negocio.negocio_id}
               lotes={lotes}
@@ -113,6 +120,15 @@ export default function NovoNegocioRevisaoPage() {
         </>
       ) : null}
 
+      {negocio ? (
+        <CaminhaoEditDialog
+          caminhao={caminhaoEmEdicao}
+          negocio={negocio}
+          lotes={negocio.lotes}
+          onClose={() => setCaminhaoEmEdicao(null)}
+          onSaved={recarregar}
+        />
+      ) : null}
       {negocio ? (
         <GadoEditDialog
           gado={gadoEmEdicao}

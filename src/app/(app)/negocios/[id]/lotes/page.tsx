@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import styles from "../gado/gado-page.module.css";
 
 /**
- * Lotes de um negócio já cadastrado: lista com adicionar/editar/excluir ("arroba"/"kg")
+ * Lotes de um negócio já cadastrado: lista com adicionar/editar/excluir ("arroba"/"kg"/"balancao")
  * ou o formulário do lote único ("cabeca"). Editar rendimento ou valor da unidade faz a
  * API recalcular as cabeças, o lote e o negócio.
  */

@@ -78,7 +78,9 @@ export function MinhasPesagens() {
                 <p className="card-meta">
                   {item.modalidade === "cabeca"
                     ? `${item.qtd_animais} cabeça(s), sem pesagem individual`
-                    : `${item.gados_pesados} cabeça(s) pesada(s)`}
+                    : item.modalidade === "balancao"
+                      ? `${item.qtd_animais} cabeça(s), ${item.caminhoes_pesados ?? 0} caminhão(ões) pesado(s)`
+                      : `${item.gados_pesados} cabeça(s) pesada(s)`}
                 </p>
               </div>
             </Link>

@@ -33,7 +33,7 @@ export type LoteDoGadoForm = Pick<Lote, "lote_id" | "nome_lote" | "tipo_lote" | 
 /** "Boi · Macho · Rend. 53,5%" — subtítulo do botão do lote. */
 export function resumoLote(lote: Pick<Lote, "tipo_lote" | "genero" | "rendimento_carcaca">, modalidade: Modalidade) {
   const partes = [TIPO_LOTE_LABELS[lote.tipo_lote], GENERO_LABELS[lote.genero]];
-  if (modalidade === "arroba") partes.push(`Rend. ${formatPercent(lote.rendimento_carcaca)}`);
+  if (modalidade === "arroba" || modalidade === "balancao") partes.push(`Rend. ${formatPercent(lote.rendimento_carcaca)}`);
   return partes.join(" · ");
 }
 

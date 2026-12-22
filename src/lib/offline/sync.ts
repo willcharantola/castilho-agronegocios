@@ -7,6 +7,7 @@ import { createGado } from "@/lib/api/gados";
 import { createLote, deleteLote, updateLote } from "@/lib/api/lotes";
 import { compradorParaApi, concluirNegocio, createNegocio, updateNegocio } from "@/lib/api/negocios";
 import { createPecuarista } from "@/lib/api/pecuaristas";
+import { createPesagemBalancao } from "@/lib/api/pesagens-balancao";
 import type {
   CreateCompradorInput,
   CreateFazendaInput,
@@ -16,6 +17,7 @@ import type {
   DadosPecuaristaInput,
   Fazenda,
   FazendaDoPecuaristaInput,
+  PesagemBalancaoInput,
   UpdateLoteInput,
   UpdateNegocioInput,
 } from "@/lib/api/types";
@@ -104,6 +106,11 @@ const ENVIAR: Record<EntidadeOffline, (payload: Payload, uuid: string, registroI
       return null;
     },
     gado: async (p, uuid) => (await createGado({ ...(p as CreateGadoOfflineInput), uuid_origem: uuid })).gado_id,
+    pesagem_balancao: async (p, uuid) => {
+      const { lote_id, ...dados } = p;
+      const input = { ...(dados as PesagemBalancaoInput), uuid_origem: uuid };
+      return (await createPesagemBalancao(lote_id as number, input)).pesagem_balancao_id;
+    },
     conclusao: async (p) => {
       await concluirNegocio(p.negocio_id as number, p.hora_fim_pesagem as string);
       return null;
@@ -122,7 +129,7 @@ export const MENSAGEM_SEM_PERMISSAO =
  */
 function mensagemDeRecusa(registro: RegistroSalvo, err: unknown) {
   const semPermissao =
-    (registro.entidade === "gado" || registro.entidade === "conclusao") &&
+    ["gado", "pesagem_balancao", "conclusao"].includes(registro.entidade) &&
     err instanceof ApiError &&
     (err.status === 403 || err.status === 404);
   if (semPermissao) return MENSAGEM_SEM_PERMISSAO;

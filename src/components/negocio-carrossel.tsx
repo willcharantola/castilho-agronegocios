@@ -12,7 +12,8 @@ import {
   TIPO_NEGOCIO_LABELS,
   VALOR_UNIDADE_LABELS,
 } from "@/lib/labels";
-import type { AgregadosPeso, Fazenda, Gado } from "@/lib/api/types";
+import type { AgregadosPeso, Fazenda, Gado, Modalidade } from "@/lib/api/types";
+import { pesoDeCarcaca } from "@/lib/balancao";
 import { estimarImpostos } from "@/lib/calculo-gado";
 import type { ComPendencia, LoteComPendencia, NegocioComPendencias } from "@/lib/offline/pendentes";
 import { formatarCriterioComissao, modoDoNegocio } from "@/lib/comissao";
@@ -29,9 +30,20 @@ export const arroba = (v: number) => `${formatNumber(v)} @`;
 
 /**
  * Pesos, médias e extremos (não se aplicam à modalidade "cabeca"). O rendimento médio saiu
- * da tela a pedido do cliente, embora a API ainda o envie.
+ * da tela a pedido do cliente, embora a API ainda o envie; no balanção ele aparece, e os
+ * extremos não (não há peso por animal).
  */
-function itensPeso(a: AgregadosPeso): Item[] {
+function itensPeso(a: AgregadosPeso, modalidade: Modalidade): Item[] {
+  if (modalidade === "balancao") {
+    return [
+      { label: "Peso vivo total", valor: ou(a.peso_total_quilos, kg) },
+      { label: "Rendimento", valor: ou(a.rendimento_medio, formatPercent) },
+      { label: "Peso de carcaça", valor: ou(pesoDeCarcaca(a.peso_total_arroba), kg) },
+      { label: "Arrobas", valor: ou(a.peso_total_arroba, arroba) },
+      { label: "Peso médio", valor: ou(a.peso_medio_quilos, kg) },
+      { label: "Peso médio (@)", valor: ou(a.peso_medio_arroba, arroba) },
+    ];
+  }
   return [
     { label: "Peso total", valor: ou(a.peso_total_quilos, kg) },
     { label: "Peso total (@)", valor: ou(a.peso_total_arroba, arroba) },
@@ -125,7 +137,7 @@ function CartaoGeral({
     ...(porCabeca
       ? []
       : [
-          ...itensPeso(negocio),
+          ...itensPeso(negocio, negocio.modalidade),
           {
             label: "Início da pesagem",
             valor: negocio.hora_inicio_pesagem ? formatHora(negocio.hora_inicio_pesagem) : "—",
@@ -186,7 +198,7 @@ function CartaoLote({
   const impostos = estimarImpostos(negocio, lote.valor_total_lote);
   const detalhes: Item[] = [
     { label: VALOR_UNIDADE_LABELS[modalidade], valor: formatCurrency(lote.valor_unidade) },
-    ...(modalidade === "arroba"
+    ...(modalidade === "arroba" || modalidade === "balancao"
       ? [{ label: "Rendimento de carcaça", valor: formatPercent(lote.rendimento_carcaca) }]
       : []),
     { label: "Cabeças", valor: String(lote.qtd_animais) },
@@ -194,7 +206,7 @@ function CartaoLote({
     ...itensDesconto(negocio, impostos),
     { label: "Valor líquido do lote", valor: ou(impostos.valor_total_liquido, formatCurrency) },
     { label: "Valor total do lote", valor: formatCurrency(lote.valor_total_lote) },
-    ...(porCabeca ? [] : itensPeso(lote)),
+    ...(porCabeca ? [] : itensPeso(lote, modalidade)),
   ];
   return (
     <>
@@ -407,9 +419,9 @@ export function NegocioCarrossel({
     lote.gados.map((gado) => ({ gado, lote })),
   );
 
-  // Negócios "cabeca" não têm pesagem individual. A lista continua dentro do quadro verde.
+  // Negócios "cabeca" e "balancao" não têm pesagem individual. A lista continua dentro do quadro verde.
   const listaCabecas =
-    cabecasNoQuadro && negocio.modalidade !== "cabeca" && negocio.lotes.length > 0 ? (
+    cabecasNoQuadro && !["cabeca", "balancao"].includes(negocio.modalidade) && negocio.lotes.length > 0 ? (
       <ListaCabecas
         cabecas={cabecas}
         mostrarLote={!loteAtivo && negocio.lotes.length > 1}

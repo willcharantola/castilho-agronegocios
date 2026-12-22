@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { BackLink } from "@/components/back-link";
+import { PesagemBalancao } from "@/components/pesagem/pesagem-balancao";
 import { PesagemCabecas } from "@/components/pesagem/pesagem-cabecas";
 import { useNegocioComPendencias } from "@/lib/flows/use-negocio-com-pendencias";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,7 @@ export default function AdicionarGadoPage() {
     negocio?.modalidade === "cabeca"
       ? "Negócios por cabeça não possuem pesagem individual."
       : negocio && negocio.lotes.length === 0
-        ? "Cadastre um lote antes de registrar cabeças."
+        ? "Cadastre um lote antes de registrar a pesagem."
         : null;
 
   if (aviso) {
@@ -36,8 +37,9 @@ export default function AdicionarGadoPage() {
     );
   }
 
+  const Pesagem = negocio?.modalidade === "balancao" ? PesagemBalancao : PesagemCabecas;
   return (
-    <PesagemCabecas
+    <Pesagem
       negocio={negocio}
       erro={erro}
       recarregar={recarregar}

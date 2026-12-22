@@ -97,7 +97,8 @@ export type CompradorDoNegocio = {
   inscricao_estadual: string | null;
 };
 
-export type Modalidade = "arroba" | "kg" | "cabeca";
+/** "balancao": gado pesado por caminhão (bruto − tara), sem peso por animal. */
+export type Modalidade = "arroba" | "kg" | "cabeca" | "balancao";
 export type TipoGado = "Gordo" | "Reposicao";
 /** Grafias exatas do CHECK no banco. Define o cálculo de Funrural e Senar. */
 export type TipoNegocio = "Desconto em folha" | "Livre" | "Funrural";
@@ -159,7 +160,7 @@ export type Negocio = {
   data_negocio: string;
   /**
    * Valor da comissão informado pelo Admin (0 a 100): R$ por arroba de peso vivo no gado
-   * Gordo em "arroba"/"kg", percentual nos demais casos — ver `modo_comissao` e
+   * Gordo em "arroba"/"kg"/"balancao", percentual nos demais casos — ver `modo_comissao` e
    * lib/comissao (`formatarCriterioComissao`). null para usuário Normal.
    */
   porcentagem_comissao: number | null;
@@ -213,7 +214,7 @@ export type Lote = {
   media_carimbo: string | null;
   /** 4 dígitos, opcional. */
   ano_carimbo: string | null;
-  // Calculados pela API. Em "cabeca", qtd_animais é a informada.
+  // Calculados pela API. Em "cabeca" e "balancao", qtd_animais é a informada.
   qtd_animais: number;
   valor_total_lote: number;
   valor_medio_cabeca_lote: number | null;
@@ -233,7 +234,38 @@ export type Gado = {
   valor_total: number | null;
 };
 
-export type LoteDetail = Lote & { gados: Gado[] };
+/** Pesagem de um caminhão (modalidade "balancao"), em kg. */
+export type PesagemBalancao = {
+  pesagem_balancao_id: number;
+  lote_id: number;
+  placa: string | null;
+  numero_ticket: string | null;
+  /** Cabeças neste caminhão (informativo; no cálculo vale a quantidade do lote). */
+  qtd_animais: number | null;
+  peso_bruto: number;
+  peso_tara: number;
+  /** bruto − tara, calculado pela API. */
+  peso_liquido: number;
+  /** Hora local — use `formatHora`. */
+  horario_pesagem: string | null;
+  /** Instante em UTC, como em `Gado`. */
+  data_pesagem: string;
+};
+
+/** POST /lotes/:id/pesagens-balancao e PATCH /pesagens-balancao/:id (sem o líquido: 400). */
+export type PesagemBalancaoInput = {
+  placa: string | null;
+  numero_ticket: string | null;
+  qtd_animais: number | null;
+  peso_bruto: number;
+  peso_tara: number;
+  /** "HH:mm:ss", hora local. */
+  horario_pesagem: string;
+  data_pesagem: string;
+};
+
+/** `gados` nas modalidades com pesagem individual; `pesagens_balancao` em "balancao". */
+export type LoteDetail = Lote & { gados: Gado[]; pesagens_balancao: PesagemBalancao[] };
 
 /** GET /negocios/resumo — métricas da Home e do Dashboard; `null` para usuário Normal. */
 export type ResumoNegocios = {
@@ -273,10 +305,12 @@ export type ItemMinhasPesagens = {
   nome_fazenda: string;
   nome_pecuarista: string;
   gados_pesados: number;
+  /** Modalidade "balancao". Ausente em leituras antigas guardadas no aparelho. */
+  caminhoes_pesados?: number;
 };
 
 /** GET /negocios/:id/pesagem: lotes sem preço e as cabeças já lançadas. */
-export type NegocioPesagem = Omit<ItemMinhasPesagens, "gados_pesados"> & {
+export type NegocioPesagem = Omit<ItemMinhasPesagens, "gados_pesados" | "caminhoes_pesados"> & {
   lotes: {
     lote_id: number;
     nome_lote: string;
@@ -388,7 +422,7 @@ export type UpdateNegocioInput = Partial<CreateNegocioInput>;
 /**
  * POST /negocios/:id/lotes e PATCH /lotes/:id. Regras da modalidade: "arroba" exige
  * nome e rendimento; "kg" exige nome (rendimento 100); "cabeca" exige qtd_animais e a API
- * grava "Lote único" e rendimento 100.
+ * grava "Lote único" e rendimento 100; "balancao" exige nome, rendimento e qtd_animais.
  */
 export type CreateLoteInput = {
   nome_lote?: string;
@@ -400,7 +434,7 @@ export type CreateLoteInput = {
   /** Opcionais: null (ou '') limpa. */
   media_carimbo?: string | null;
   ano_carimbo?: string | null;
-  /** Só na modalidade "cabeca". */
+  /** Só nas modalidades "cabeca" e "balancao". */
   qtd_animais?: number;
 };
 export type UpdateLoteInput = Partial<CreateLoteInput>;
