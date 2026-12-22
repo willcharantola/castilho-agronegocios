@@ -42,7 +42,6 @@ const schema = z
       z.number({ error: "Informe o peso bruto." }).positive("Deve ser maior que zero."),
     ),
     peso_tara: z.preprocess(vazioParaUndefined, z.number({ error: "Informe o peso da tara." }).min(0)),
-    horario: z.string().regex(/^\d{2}:\d{2}$/, "Informe o horário."),
   })
   .refine((v) => v.peso_tara < v.peso_bruto, { path: ["peso_tara"], message: MENSAGEM_TARA });
 
@@ -51,7 +50,8 @@ type FormOutput = z.output<typeof schema>;
 
 /**
  * Formulário de um caminhão do balanção: bruto, tara e o líquido calculado na hora (a API
- * recalcula ao salvar). O horário acompanha o relógio até o usuário alterá-lo. Para limpar após
+ * recalcula ao salvar). O horário não aparece: no cadastro é a hora do aparelho ao salvar; na
+ * edição, o já gravado. Para limpar após
  * um cadastro, quem usa troca a `key` (um `reset` dentro do submit deixaria erros na tela).
  */
 export function CaminhaoForm({
@@ -79,8 +79,7 @@ export function CaminhaoForm({
     register,
     handleSubmit,
     control,
-    setValue,
-    formState: { errors, isSubmitting, dirtyFields },
+    formState: { errors, isSubmitting },
   } = useForm<FormInput, unknown, FormOutput>({
     resolver: zodResolver(schema),
     defaultValues: caminhao
@@ -90,7 +89,6 @@ export function CaminhaoForm({
           qtd_animais: caminhao.qtd_animais ?? "",
           peso_bruto: caminhao.peso_bruto,
           peso_tara: caminhao.peso_tara,
-          horario: formatHora(caminhao.horario_pesagem),
         }
       : {
           // Pré-seleção só se o lote ainda existir.
@@ -99,17 +97,8 @@ export function CaminhaoForm({
           qtd_animais: "",
           peso_bruto: null,
           peso_tara: null,
-          horario: horaMinutoAtual(),
         },
   });
-
-  // A tela fica aberta entre um caminhão e outro: o horário não pode ficar parado.
-  const acompanharRelogio = !caminhao && !dirtyFields.horario;
-  React.useEffect(() => {
-    if (!acompanharRelogio) return;
-    const relogio = setInterval(() => setValue("horario", horaMinutoAtual()), 10_000);
-    return () => clearInterval(relogio);
-  }, [acompanharRelogio, setValue]);
 
   const bruto = useWatch({ control, name: "peso_bruto" });
   const tara = useWatch({ control, name: "peso_tara" });
@@ -121,6 +110,8 @@ export function CaminhaoForm({
 
   async function submit(v: FormOutput) {
     setErro(null);
+    // Cadastro: hora do aparelho no momento de salvar. Edição: mantém a hora e o dia gravados.
+    const horario = caminhao?.horario_pesagem ? formatHora(caminhao.horario_pesagem) : horaMinutoAtual();
     try {
       await onSubmit(Number(v.lote), {
         placa: v.placa.replace(/\s+/g, "").toUpperCase() || null,
@@ -129,9 +120,9 @@ export function CaminhaoForm({
         qtd_animais: v.qtd_animais,
         peso_bruto: v.peso_bruto,
         peso_tara: v.peso_tara,
-        horario_pesagem: `${v.horario}:00`,
+        horario_pesagem: `${horario}:00`,
         // Na edição, o dia gravado é mantido.
-        data_pesagem: instanteDaPesagem(v.horario, caminhao ? new Date(caminhao.data_pesagem) : undefined),
+        data_pesagem: instanteDaPesagem(horario, caminhao ? new Date(caminhao.data_pesagem) : undefined),
       });
     } catch (err) {
       setErro(mensagemDeErro(err));
@@ -212,23 +203,18 @@ export function CaminhaoForm({
         />
       </Field>
 
-      <div className={formStyles.row}>
-        <Field label="Cabeças" htmlFor={id("qtd")} error={errors.qtd_animais?.message}>
-          <TintedInput
-            id={id("qtd")}
-            tint="pink"
-            type="number"
-            inputMode="numeric"
-            step="1"
-            min="1"
-            placeholder="Ex: 15"
-            {...register("qtd_animais")}
-          />
-        </Field>
-        <Field label="Horário" htmlFor={id("horario")} error={errors.horario?.message}>
-          <TintedInput id={id("horario")} tint="pink" type="time" {...register("horario")} />
-        </Field>
-      </div>
+      <Field label="Cabeças" htmlFor={id("qtd")} error={errors.qtd_animais?.message}>
+        <TintedInput
+          id={id("qtd")}
+          tint="pink"
+          type="number"
+          inputMode="numeric"
+          step="1"
+          min="1"
+          placeholder="Ex: 15"
+          {...register("qtd_animais")}
+        />
+      </Field>
 
       {erro ? <p className="form-error">{erro}</p> : null}
 
