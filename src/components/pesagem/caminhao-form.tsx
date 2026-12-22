@@ -22,14 +22,13 @@ import formStyles from "@/components/gado-form.module.css";
 import styles from "./lista-caminhoes.module.css";
 
 const vazioParaUndefined = (v: unknown) => (v === "" || v === null || Number.isNaN(v) ? undefined : v);
-/** Enviado no lugar do nº do tíquete, que saiu do formulário. */
-const SEM_TICKET = "-";
 const MENSAGEM_TARA = "A tara deve ser menor que o peso bruto.";
 
 const schema = z
   .object({
     lote: z.string({ error: "Escolha o lote." }).min(1, "Escolha o lote."),
     placa: z.string().trim().max(10, "Máximo de 10 caracteres."),
+    numero_ticket: z.string().trim().max(30, "Máximo de 30 caracteres."),
     qtd_animais: z.preprocess(
       vazioParaUndefined,
       z.coerce
@@ -86,6 +85,8 @@ export function CaminhaoForm({
       ? {
           lote: String(caminhao.lote_id),
           placa: caminhao.placa ?? "",
+          // "-" era enviado enquanto o campo esteve fora da tela.
+          numero_ticket: caminhao.numero_ticket === "-" ? "" : (caminhao.numero_ticket ?? ""),
           qtd_animais: caminhao.qtd_animais ?? "",
           peso_bruto: caminhao.peso_bruto,
           peso_tara: caminhao.peso_tara,
@@ -94,6 +95,7 @@ export function CaminhaoForm({
           // Pré-seleção só se o lote ainda existir.
           lote: lotes.some((l) => l.lote_id === loteInicial) ? String(loteInicial) : "",
           placa: "",
+          numero_ticket: "",
           qtd_animais: "",
           peso_bruto: null,
           peso_tara: null,
@@ -115,8 +117,8 @@ export function CaminhaoForm({
     try {
       await onSubmit(Number(v.lote), {
         placa: v.placa.replace(/\s+/g, "").toUpperCase() || null,
-        // Campo fora da tela por enquanto; a API ainda o recebe.
-        numero_ticket: SEM_TICKET,
+        // "Número da pesagem" na tela; na API continua numero_ticket.
+        numero_ticket: v.numero_ticket || null,
         qtd_animais: v.qtd_animais,
         peso_bruto: v.peso_bruto,
         peso_tara: v.peso_tara,
@@ -174,17 +176,22 @@ export function CaminhaoForm({
         </Field>
       )}
 
-      <Field label="Placa (opcional)" htmlFor={id("placa")} error={errors.placa?.message}>
-        <TintedInput
-          id={id("placa")}
-          tint="pink"
-          maxLength={10}
-          autoCapitalize="characters"
-          autoComplete="off"
-          placeholder="Ex: ABC1D23"
-          {...register("placa")}
-        />
-      </Field>
+      <div className={formStyles.row}>
+        <Field label="Placa (opcional)" htmlFor={id("placa")} error={errors.placa?.message}>
+          <TintedInput
+            id={id("placa")}
+            tint="pink"
+            maxLength={10}
+            autoCapitalize="characters"
+            autoComplete="off"
+            placeholder="Ex: ABC1D23"
+            {...register("placa")}
+          />
+        </Field>
+        <Field label="Número da pesagem (opcional)" htmlFor={id("numero")} error={errors.numero_ticket?.message}>
+          <TintedInput id={id("numero")} tint="pink" maxLength={30} autoComplete="off" {...register("numero_ticket")} />
+        </Field>
+      </div>
 
       <div className={formStyles.row}>
         {campoPeso("peso_bruto", "Peso bruto (kg)", errors.peso_bruto?.message)}

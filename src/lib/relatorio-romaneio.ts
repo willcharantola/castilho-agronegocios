@@ -57,7 +57,7 @@ export type TipoRelatorio = "romaneio" | "fechamento";
 
 /**
  * Romaneio do balanção: o cabeçalho do modelo 1 e, no lugar das cabeças, uma linha por
- * caminhão — {{#caminhoes}}{{lote}} {{placa}} {{cabecas}} {{peso-bruto}} {{peso-tara}}
+ * caminhão — {{#caminhoes}}{{lote}} {{placa}} {{numero-pesagem}} {{cabecas}} {{peso-bruto}} {{peso-tara}}
  * {{peso-liquido}} {{data-pesagem}} {{hora-pesagem}}{{/caminhoes}} — e os totais por lote —
  * {{#lotes}}{{nome-lote}} {{quantidade-lote}} {{peso-vivo}} {{rend-carcaca}} {{peso-carcaca}}
  * {{arrobas}} {{valor-unidade}} {{valor-lote}}{{/lotes}}.
@@ -232,6 +232,7 @@ export function montarDadosBalancao(negocio: NegocioDetail, fazenda: Fazenda | u
         .map((c) => ({
           lote: lote.nome_lote,
           placa: c.placa ?? "",
+          "numero-pesagem": c.numero_ticket === "-" ? "" : (c.numero_ticket ?? ""),
           cabecas: c.qtd_animais === null ? "" : String(c.qtd_animais),
           "peso-bruto": formatNumber(c.peso_bruto),
           "peso-tara": formatNumber(c.peso_tara),
