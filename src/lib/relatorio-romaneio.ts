@@ -25,7 +25,7 @@ import { formatarDataNegocio, formatarDataPesagem } from "@/lib/datas";
  * montados aqui e saem no documento quando o placeholder existe no .docx:
  *
  * - Totais: {{total-kg}} {{total-arroba}} {{rend-arroba}}
- *   {{media-peso}} {{media-arroba}} {{valor-bruto}} {{funrural}} {{senar}} {{valor-liquido}}
+ *   {{peso-total}} {{media-peso}} {{media-arroba}} {{valor-bruto}} {{funrural}} {{senar}} {{valor-liquido}}
  *   {{aliquota_funrural}} {{aliquota_senar}} (alíquotas em %, ex.: "1,5") — lidos
  *   dos campos calculados pela API (peso_total_quilos, peso_total_arroba,
  *   rendimento_medio, peso_medio_quilos, peso_medio_arroba, valor_total_bruto, funrural,
@@ -157,6 +157,9 @@ export function montarDadosCabecalho(negocio: NegocioDetail, fazenda: Fazenda | 
     "qtd-animais": negocio.qtd_animais !== null ? String(negocio.qtd_animais) : "",
 
     "total-kg": campo(negocio.peso_total_quilos, (v) => formatNumber(v)),
+    // "Peso Total:" do cabeçalho do modelo 1. Na linha {{#gados}}, o peso-total da cabeça
+    // prevalece (docxtemplater procura primeiro no item do laço).
+    "peso-total": campo(negocio.peso_total_quilos, (v) => formatNumber(v)),
     "total-arroba": campo(negocio.peso_total_arroba, (v) => formatNumber(v)),
     "rend-arroba": campo(negocio.rendimento_medio, formatPercent),
     "media-peso": campo(negocio.peso_medio_quilos, (v) => formatNumber(v)),
